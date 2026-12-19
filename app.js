@@ -722,7 +722,7 @@ function render() {
   const knopf = (act, txt) => `<button class="klein" data-act="${act}">${txt}</button>`;
   const sprachKnopf = `<button class="klein" data-act="sprache" aria-label="${L("Sprache: Deutsch. Auf Englisch umschalten", "Language: English. Switch to German")}">${T.sprache === "en" ? "🇩🇪 Deutsch" : "🇬🇧 English"}</button>`;
   kopfknoepfe.innerHTML = sprachKnopf + (s === "start" ? "" : NET.aktiv() ? NET.kopfHTML() : s === "match" && kontext.modus === "frei" ? knopf("abbrechen", L("Match beenden", "End match")) : knopf("menue", L("Hauptmenü", "Main menu")));
-  document.getElementById("untertitel").textContent = L("Regelstand Version 11 · Saison, Online-Spiel oder freies Match", "Rules version 11 · season, online game or free match");
+  document.getElementById("untertitel").textContent = L("Regelstand Version 11 · Saison, Online-Spiel oder freies Match", "Rules version 11 · season, online game or free match") + " · Online-Stand 3";
   document.title = L("Fußballmanager Saison", "Football Manager Season"); document.getElementById("titel").textContent = L("Fußballmanager", "Football Manager");
   if (s === "start") zeigeStart(); else if (s === "setup") zeigeSetup(); else if (s === "aufst") zeigeAufstellung();
   else if (s === "match") zeigeMatch(); else if (s[0] === "o" || s[0] === "g") NET.zeige(); else zeigeSaison();
