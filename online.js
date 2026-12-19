@@ -26,7 +26,32 @@ function linkFuer(raum) {
 const neueId = () => "fm-" + Array.from({ length: 10 }, () => "abcdefghijkmnpqrstuvwxyz23456789"[rnd32() % 32]).join("");
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd32() % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const g = () => C.get();
-function sicherSenden(conn, msg) { try { if (conn && conn.open) conn.send(msg); } catch (e) { console.warn("senden", e); } }
+// Nachrichten gehen als Text (JSON) über den Datenkanal. Große Nachrichten werden in Stücke geteilt,
+// weil Browser (vor allem Safari) nur begrenzt große Einzelnachrichten verschicken.
+const STUECK = 12000;
+let nachrichtNr = 0;
+function sicherSenden(conn, msg) {
+  try {
+    if (!conn || !conn.open) return;
+    const s = JSON.stringify(msg);
+    if (s.length <= STUECK) { conn.send("1" + s); return; }
+    const id = (++nachrichtNr).toString(36) + "x" + rnd32().toString(36), n = Math.ceil(s.length / STUECK);
+    for (let i = 0; i < n; i++) conn.send("2" + id + "|" + i + "|" + n + "|" + s.slice(i * STUECK, (i + 1) * STUECK));
+  } catch (e) { console.warn("senden", e); }
+}
+const puffer = new WeakMap();
+function empfangen(conn, roh, weiter) {
+  if (typeof roh !== "string") { if (roh && typeof roh === "object") weiter(roh); return; }
+  if (roh[0] === "1") { try { weiter(JSON.parse(roh.slice(1))); } catch (e) { console.warn("empfangen", e); } return; }
+  if (roh[0] !== "2") return;
+  const teile = roh.slice(1).split("|", 3), kopf = teile.join("|").length + 2;
+  const [id, i, n] = [teile[0], +teile[1], +teile[2]];
+  let p = puffer.get(conn); if (!p) { p = new Map(); puffer.set(conn, p); }
+  let e = p.get(id); if (!e) { e = { n, stuecke: [], da: 0 }; p.set(id, e); }
+  if (e.stuecke[i] === undefined) { e.stuecke[i] = roh.slice(kopf); e.da++; }
+  if (e.da === e.n) { p.delete(id); try { weiter(JSON.parse(e.stuecke.join(""))); } catch (x) { console.warn("empfangen", x); } }
+}
+function iceZustand(conn) { try { return conn.peerConnection ? conn.peerConnection.iceConnectionState : ""; } catch (e) { return ""; } }
 
 // ================================================================ Gastgeber
 const H = {
@@ -36,7 +61,7 @@ const H = {
   ersetzt: new Set(),  // Vereinsnamen, die jetzt die KI spielt
   offen: new Map(),    // id -> {cid, res, fallback}
   letzte: new Map(),   // cid -> letzte Nachricht (zum erneuten Senden nach Verbindungsabbruch)
-  zaehler: 0, laeuft: false, timer: null, weiter: [], fortsetzung: null
+  zaehler: 0, versuche: 0, offeneVerb: 0, letzterVersuch: 0, laeuft: false, timer: null, weiter: [], fortsetzung: null
 };
 let osetup = lesenLS("fm_osetup") || { name: "Mein Verein", gegner: [] };
 
@@ -48,7 +73,9 @@ function hostOeffnen(raum) {
     H.peer = peer;
     peer.on("open", () => { H.status = "offen"; C.render(); });
     peer.on("connection", conn => {
-      conn.on("data", d => hostEmpfang(conn, d));
+      H.versuche++; H.letzterVersuch = Date.now(); C.render();
+      conn.on("open", () => { H.offeneVerb++; C.render(); });
+      conn.on("data", d => empfangen(conn, d, x => hostEmpfang(conn, x)));
       conn.on("close", () => hostTrennung(conn));
       conn.on("error", () => hostTrennung(conn));
     });
@@ -301,13 +328,17 @@ function planeVersuch() { if (G.beendet) return; clearTimeout(G.versuch); G.vers
 function verbindeConn() {
   if (G.beendet || !G.peer || G.peer.destroyed) return;
   if (G.peer.disconnected) { try { G.peer.reconnect(); } catch (e) {} planeVersuch(); return; }
-  const conn = G.peer.connect(G.raum, { reliable: true, serialization: "binary" });
+  const conn = G.peer.connect(G.raum, { reliable: true, serialization: "raw" });
+  if (G.status !== "verbunden") G.status = "verbindet";
+  G.versuche = (G.versuche || 0) + 1; G.ice = "";
+  const iceTimer = setInterval(() => { const z = iceZustand(conn); if (z !== G.ice) { G.ice = z; if (!offen) C.render(); } if (offen || G.beendet) clearInterval(iceTimer); }, 1000);
   let offen = false;
   conn.on("open", () => { offen = true; G.conn = conn; G.zuletzt = Date.now(); G.status = "verbunden"; sicherSenden(conn, { typ: "hallo", cid: G.cid, name: G.name }); C.render(); });
-  conn.on("data", d => { G.zuletzt = Date.now(); gastEmpfang(d); });
+  conn.on("data", d => { G.zuletzt = Date.now(); empfangen(conn, d, gastEmpfang); });
   conn.on("close", () => { if (G.conn === conn) { G.conn = null; if (!G.beendet) { G.status = "suche"; C.render(); planeVersuch(); } } });
   conn.on("error", () => { if (!offen) planeVersuch(); });
-  setTimeout(() => { if (!offen && !G.beendet) { try { conn.close(); } catch (e) {} planeVersuch(); } }, 8000);
+  // Über einen Umweg-Server (TURN) kann der Aufbau lange dauern: großzügig warten
+  setTimeout(() => { if (!offen && !G.beendet) { clearInterval(iceTimer); try { conn.close(); } catch (e) {} planeVersuch(); } }, 60000);
 }
 function gastSchliessen() {
   G.beendet = true; clearInterval(G.timer); clearTimeout(G.versuch);
@@ -387,7 +418,8 @@ function statusText() {
   }
   if (rolle === "gast") {
     if (G.status === "verbunden") return L("Verbunden", "Connected");
-    if (G.status === "suche") return L("Suche den Gastgeber …", "Looking for the host …");
+    if (G.status === "suche") return L("Suche den Gastgeber …", "Looking for the host …") + (G.versuche > 1 ? L(` (Versuch ${G.versuche})`, ` (attempt ${G.versuche})`) : "");
+    if (G.status === "verbindet" && G.ice) return L("Verbindung wird aufgebaut", "Setting up the connection") + ` (${G.ice}${G.versuche > 1 ? ", " + L("Versuch ", "attempt ") + G.versuche : ""})`;
     if (G.status === "fehler") return G.fehler;
     return L("Verbinde …", "Connecting …");
   }
@@ -428,6 +460,7 @@ function zeige() {
           ${fort ? "" : `<div class="feld"><label class="cond" for="oname">${L("Dein Verein", "Your club")}</label><input id="oname" data-sfeld="o-name" value="${esc(osetup.name)}"></div>`}
           <h3 style="margin-top:14px">${L("Mitspieler", "Friends")} (${gaeste.length})</h3>
           ${gaeste.length ? gaeste.map(x => `<div class="zeile" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${istDa(x.cid) ? "🟢" : "⚪"} ${esc(x.name)}</span>${fort ? "" : `<button class="klein" data-act="o-kick" data-n="${esc(x.cid)}">${L("Entfernen", "Remove")}</button>`}</div>`).join("") : `<p class="mute">${L("Noch niemand da.", "Nobody here yet.")}</p>`}
+          ${H.versuche ? `<p class="mute klein-t">${L("Verbindungsversuche", "Connection attempts")}: ${H.versuche} · ${L("davon aufgebaut", "established")}: ${H.offeneVerb}</p>` : ""}
         </section>
         ${fort ? `<section class="panel"><h3>${L("Stand", "Status")}</h3><p>${L(`Gespeichert nach Runde ${H.fortsetzung.state.runde}. Sobald alle wieder da sind, klick auf „Weiterspielen“. Wer fehlt, kann später dazukommen, das Spiel wartet dann auf ihn.`, `Saved after round ${H.fortsetzung.state.runde}. Once everyone is back, click “Continue”. Anyone missing can join later; the game will wait for them.`)}</p></section>`
           : `<section class="panel"><div class="zeile" style="justify-content:space-between"><h3>${L("KI-Vereine", "AI clubs")} (${osetup.gegner.length})</h3>
