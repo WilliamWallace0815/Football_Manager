@@ -192,7 +192,7 @@ class Match {
       const d = SKILLS[sk];
       if (d.weitschuss) { ws = s; continue; }
       for (let i = 0; i < d.wuerfel; i++) { const w = this.rng.randint(1, 6); ev.wuerfel[s].push(w); werte[s] += w; }
-      if (d.linie) { linie_baller = argmax(this.letzte[s], b => b.V); const lv = Math.max(0, linie_baller.V - 4); werte[s] += lv; ev.linie = { s, b: linie_baller, wert: lv }; }  // Version 10: V − 4
+      if (d.linie) { linie_baller = this.letzte[s].includes(zuege[s].linie) ? zuege[s].linie : argmax(this.letzte[s], b => b.V);  /* Wahl des Spielers, KI: höchster Wert */ const lv = Math.max(0, linie_baller.V - 4); werte[s] += lv; ev.linie = { s, b: linie_baller, wert: lv }; }  // Version 10: V − 4
     }
     if (leer[0] || leer[1]) ev.kampflos = true;
     ev.werte = werte;
@@ -329,7 +329,8 @@ class Match {
       this.hand_b[s].push(b);
       if (ev) ev.aufgenommen = { s, b };
     } else if (e === "zurueck") {
-      const b = argmax(this.letzte[s], x => x.M + x.A + x.V + x.S + x.T);
+      // Bei mehreren gespielten Ballern wählt der Spieler, welcher zurückkommt
+      const b = this.letzte[s].length > 1 ? yield { art: "zurueck", s } : this.letzte[s][0];
       this.letzte[s].splice(this.letzte[s].indexOf(b), 1);
       this.hand_b[s].push(b);
       if (ev) ev.zurueck = { s, b };
@@ -458,6 +459,7 @@ function antwortFaust(m, req) {
   if (req.art === "taktik") return kiTaktik(req.s, m, req.opts, req.gewonnen, req.ctx);
   if (req.art === "abwerfen") return kiAbwerfen(req.s, m);
   if (req.art === "aufnehmen") return kiAufnehmen(req.s, m);
+  if (req.art === "zurueck") return argmax(m.letzte[req.s], x => x.M + x.A + x.V + x.S + x.T);
 }
 // m.ki[s] = "faust" | {stark:true, rollouts} ; null → Faustregel
 function antwortKI(m, req) {

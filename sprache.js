@@ -1,4 +1,4 @@
-/* Fußballmanager – Sprache (Deutsch / Englisch).
+/* Matchplan – Sprache (Deutsch / Englisch).
    Die Spiellogik arbeitet mit den deutschen Namen als Schlüssel; hier stehen nur die Anzeigenamen. */
 (function (root) {
 "use strict";
@@ -28,6 +28,9 @@ const EN = {
   fitness: ["Weight room", "Intensive days", "Training camp"]
 };
 const DE = {
+  // Anzeigenamen wie auf den gedruckten Karten und Chips (die Spiellogik nutzt die kurzen Schlüssel)
+  taktik: { "Mittelfeld überbrücken": "Mittelfeld schnell überbrücken" },
+  skill: { "Linienklärung": "Verteidiger klärt auf der Linie", "Grätsche letzter Mann": "Grätsche von hinten als letzter Mann", "SprintRakete": "Sprintrakete" },
   rolle: { T: "Torwart", V: "Verteidigung", M: "Mittelfeld", A: "Angriff", S: "Torschuss" },
   lizenz: ["Hobby-Trainer", "C-Lizenz", "B-Lizenz", "A-Lizenz"],
   strategie: { Trainer: "Trainer (Lizenzen und Taktik)", Ausgewogen: "Ausgewogen", Skill: "Skill-Moves", Fitness: "Fitness", Transfer: "Transfermarkt", Zufall: "Chaot (zufällige Züge)", wahl: "Zufällig gewählt" },
@@ -43,8 +46,8 @@ const TK_TEXT = {
     "Flügelspiel": "Nach Sieg im Mittelkreis: Ball direkt in den gegnerischen Strafraum.",
     "Gegenpressing": "Nach Niederlage außerhalb der Strafräume, wenn der Sieger kein Modul gespielt hat: Der Ball bleibt, wo er war.",
     "Bilderbuch-Konter": "Nach Sieg in der eigenen Zone: Ball direkt in den gegnerischen Strafraum.",
-    "Positionen rotieren": "Nach Sieg: Der stärkste gerade gespielte Baller geht zurück auf die Hand.",
-    "Schnell hinter den Ball": "Nach Niederlage: Der stärkste gerade gespielte Baller geht zurück auf die Hand."
+    "Positionen rotieren": "Nach Sieg: Ein gerade gespielter Baller deiner Wahl geht zurück auf die Hand.",
+    "Schnell hinter den Ball": "Nach Niederlage: Ein gerade gespielter Baller deiner Wahl geht zurück auf die Hand."
   },
   en: {
     "Frische Kräfte": "After a win or a loss: take one player from the bench into your hand.",
@@ -55,14 +58,14 @@ const TK_TEXT = {
     "Flügelspiel": "After a win in the centre circle: the ball goes straight into the opponent's penalty area.",
     "Gegenpressing": "After a loss outside the penalty areas, if the winner played no tactic: the ball stays where it was.",
     "Bilderbuch-Konter": "After a win in your own zone: the ball goes straight into the opponent's penalty area.",
-    "Positionen rotieren": "After a win: the strongest player you just played goes back to your hand.",
-    "Schnell hinter den Ball": "After a loss: the strongest player you just played goes back to your hand."
+    "Positionen rotieren": "After a win: one player of your choice from this duel goes back to your hand.",
+    "Schnell hinter den Ball": "After a loss: one player of your choice from this duel goes back to your hand."
   }
 };
 const SK_TEXT = {
   de: {
     "Unhaltbarer": "+1 Würfel",
-    "Linienklärung": "Verteidiger klärt auf der Linie: + Verteidigungswert − 4 des stärksten zuletzt gespielten Ballers, nur nach verlorenem Duell. Misslingt es: Sperre wegen Torraubs",
+    "Linienklärung": "Verteidiger klärt auf der Linie: + Verteidigungswert − 4 eines zuletzt gespielten Ballers deiner Wahl, nur nach verlorenem Duell. Misslingt es: Sperre wegen Torraubs",
     "Grätsche letzter Mann": "+2 Würfel. Bei Niederlage Sperre: Rot als letzter Mann", "Sliding Tackling": "+1 Würfel",
     "Zidane-Doppelrolle": "+2 Würfel. Bei Niederlage fällt der Baller ein Match aus: Bänderzerrung",
     "Tödlicher Pass": "+1 Würfel, bei Sieg Ball direkt in den Strafraum, keine Taktik",
@@ -73,7 +76,7 @@ const SK_TEXT = {
   },
   en: {
     "Unhaltbarer": "+1 die",
-    "Linienklärung": "Defender clears off the line: + defence value − 4 of your strongest player from the last duel, only after a lost duel. If it fails: suspension for denying a goal",
+    "Linienklärung": "Defender clears off the line: + defence value − 4 of one player of your choice from the last duel, only after a lost duel. If it fails: suspension for denying a goal",
     "Grätsche letzter Mann": "+2 dice. If you lose: suspension, red card as last man", "Sliding Tackling": "+1 die",
     "Zidane-Doppelrolle": "+2 dice. If you lose, the player misses one match: ligament strain",
     "Tödlicher Pass": "+1 die; if you win, the ball goes straight into the penalty area, no tactics",
@@ -93,8 +96,8 @@ const T = {
   kz: k => (sprache === "en" ? EN.kz[k] || k : k),
   lizenz: i => (sprache === "en" ? EN.lizenz : DE.lizenz)[i],
   profil: p => (sprache === "en" ? EN.profil[p] || p : p),
-  taktik: n => (n && sprache === "en" ? EN.taktik[n] || n : n),
-  skill: n => (n && sprache === "en" ? EN.skill[n] || n : n),
+  taktik: n => (n && (sprache === "en" ? EN : DE).taktik[n]) || n,
+  skill: n => (n && (sprache === "en" ? EN : DE).skill[n]) || n,
   strategie: k => (sprache === "en" ? EN.strategie : DE.strategie)[k] || k,
   strategien: () => (sprache === "en" ? EN.strategie : DE.strategie),
   fitness: i => (sprache === "en" ? EN.fitness : DE.fitness)[i],

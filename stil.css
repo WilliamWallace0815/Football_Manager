@@ -1,0 +1,257 @@
+/* Matchplan – Design nach dem gedruckten Prototyp (Kartenpapier, Dunkelgrau, Blau, Gelb, Schrift Chakra Petch) */
+:root{color-scheme:light;
+--papier:#f8f4ed;--dunkel:#343436;--navy:#1f2a42;--blau:#0554a1;--blauh:#edf2f9;--blaum:#dbe6f4;--gelb:#ffcc02;--gelbh:#fff6d1;--gelbm:#ffefa7;
+--l0:#e4e4e6;--l1:#b5b3b5;--l2:#69696e;--l3:#343436;--gras:#2f8946;--gras2:#28793d;--kreide:#f4fbf4;
+--bg:#efede9;--panel:#fff;--ink:#343436;--mute:#6c6a69;--line:#dddbd6;--rot:#c62828;--gruen:#28793d;--akz:var(--gelb)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:500 15px/1.45 "Chakra Petch","Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,.cond{font-weight:700;line-height:1.1;margin:0}
+h1{font-size:clamp(23px,2.4vw,29px);text-transform:uppercase;letter-spacing:.01em}h2{font-size:24px}h3{font-size:16px;text-transform:uppercase;border-bottom:3px solid var(--dunkel);padding-bottom:4px;margin-bottom:10px}
+.band{padding:18px max(2.4vw,14px)}
+.wrap{max-width:1400px;margin:0 auto}
+header.top{background:var(--dunkel);color:#fff;padding:8px max(2.4vw,14px);border-bottom:4px solid var(--gelb)}
+header.top .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+header.top p{margin:2px 0 0;color:#cfcdca;font-size:13px}
+header.top h1 span{color:var(--gelb);font-weight:600;font-size:.52em;letter-spacing:.02em;margin-left:.5em}
+button{font:600 15px "Chakra Petch",Arial,sans-serif;min-height:42px;padding:7px 15px;border-radius:4px;border:1.5px solid var(--dunkel);background:#fff;color:var(--ink);cursor:pointer}
+button:hover:not(:disabled){background:var(--papier)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blau);outline-offset:2px}
+button.haupt{background:var(--gelb);border-color:var(--gelb);font-weight:700}
+button.haupt:hover:not(:disabled){background:#ffd93d}
+button.klein{min-height:34px;padding:3px 10px;font-size:14px}
+header.top button{background:transparent;color:#fff;border-color:#8a898b}
+header.top button:hover{background:#4a4a4d}
+button:disabled{opacity:.42;cursor:not-allowed}
+select,input{font:500 15px "Chakra Petch",Arial,sans-serif;min-height:42px;padding:6px 10px;border-radius:4px;border:1.5px solid #a9a7a4;background:#fff;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:18px;align-items:start}
+.panel{background:var(--panel);border:1.5px solid var(--dunkel);padding:16px}
+.zeile{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mute{color:var(--mute)}.klein-t{font-size:13px}
+label.cb{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:14px}
+label.cb input{min-height:auto;width:20px;height:20px;margin-top:2px}
+.feld{margin:14px 0 6px}.feld>.cond{font-size:15px;display:block;margin-bottom:6px;text-transform:uppercase}
+.zaehler{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px}
+.zaehler .zeile{gap:4px}.zaehler b{display:inline-block;width:20px;text-align:center}
+.wappen{width:28px;height:34px;flex:none;vertical-align:middle}.wappen.k{width:19px;height:23px}.wappen.g{width:52px;height:62px}
+.mitw{display:inline-flex;vertical-align:middle;gap:7px;align-items:center}
+.wahlwappen{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px;max-width:520px}
+.wahlwappen button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px 6px;font-size:11px;border-color:var(--line)}
+.wahlwappen button.sel{border-color:var(--dunkel);box-shadow:0 0 0 3px var(--gelb)}
+@media(max-width:600px){.wahlwappen{grid-template-columns:repeat(3,1fr)}}
+
+/* ---- Kartenfarben nach Typ */
+.t-Amateur{--typ:#a3caeb;--tfg:#343436;--tbg:#ddebf8}.t-Jungprofi{--typ:#0554a1;--tfg:#fff;--tbg:#c8daf2}.t-Leistungsträger{--typ:#243870;--tfg:#fff;--tbg:#b1bfe2}
+.t-Schlüsselspieler{--typ:#333b4b;--tfg:#fff;--tbg:#cfd3e1}.t-Star{--typ:#1f2a42;--tfg:#ffcc02;--tbg:#d3d6ed}
+.kopf{display:block;background:url(portraits.png) 0 0/1400% 1100% no-repeat;image-rendering:pixelated}
+
+/* ---- Spieler- und Skill-Karten: alle Maße in cqw, die Karte sieht in jeder Größe gleich aus */
+.karte,.skarte{display:block;container-type:inline-size;width:100%;aspect-ratio:179/250;padding:0;border:0;border-radius:3px;background:var(--papier);color:var(--dunkel);text-align:left;position:relative;overflow:hidden;box-shadow:0 1px 3px #0005;font-weight:500;line-height:1}
+button.karte:hover:not(:disabled),button.skarte:hover:not(:disabled){background:var(--papier);box-shadow:0 5px 12px #0006}
+@media (prefers-reduced-motion:no-preference){button.karte,button.skarte{transition:transform .12s,box-shadow .12s}}
+.kfl{position:absolute;inset:0;display:block;border-radius:inherit}
+.kk{position:absolute;inset:0 0 auto;height:22.4cqw;background:var(--typ);color:var(--tfg);display:flex;justify-content:space-between;align-items:center;padding:1cqw 8cqw 0;text-transform:uppercase;font-size:5.4cqw;font-weight:600}
+.kk b{font-size:9cqw;text-transform:none}
+.kw{position:absolute;left:6cqw;top:28cqw;width:19.5cqw;display:grid;gap:1.6cqw}
+.kw .w{position:relative;display:block;height:14cqw;padding:0 1cqw}
+.kw .w small{position:absolute;left:1cqw;top:.6cqw;font-size:5.6cqw;color:#8b8987}
+.kw .w b{position:absolute;right:1cqw;bottom:2.4cqw;font-size:8.8cqw}
+.kw .w i{position:absolute;left:1cqw;right:1cqw;bottom:.4cqw;height:1.5cqw;background:#e2dfd9}
+.kw .w u{display:block;height:100%;background:var(--typ)}
+.kw .w.on{background:var(--gelb)}.kw .w.on small{color:var(--dunkel)}.kw .w.on i{background:#d9ad00}
+.kb{position:absolute;left:30.2cqw;top:28.5cqw;width:61.8cqw;height:76cqw;background:var(--tbg);overflow:hidden}
+.kb .kopf{position:absolute;left:-7.2%;bottom:0;width:114.4%;height:91%}
+.kb em{position:absolute;right:2.6cqw;top:3cqw;background:var(--dunkel);color:#fff;font:600 3.9cqw "Chakra Petch",Arial;padding:2cqw 1.2cqw}
+.kb strong{position:absolute;left:0;bottom:0;background:var(--gelb);font-size:15cqw;padding:1.6cqw 2.6cqw;display:flex;gap:1.4cqw;align-items:baseline}
+.kb strong small{font-size:6.5cqw;font-weight:600}
+.ks{position:absolute;right:8cqw;top:108.5cqw;font-size:7cqw;font-weight:700}.ks small{font-size:3.8cqw;font-weight:400;color:#8b8987}
+.kn{position:absolute;left:8cqw;right:6cqw;top:114.5cqw;text-transform:uppercase}
+.kn small{display:block;font-size:5cqw;font-weight:400;color:#77746f;margin-bottom:2cqw}
+.kn b{display:block;font-weight:700;white-space:nowrap}
+.kz{position:absolute;left:0;right:0;top:22.4cqw;background:var(--gelb);font-size:5.6cqw;font-weight:700;text-align:center;padding:1.2cqw;text-transform:uppercase}
+.karte.sel,.skarte.sel{box-shadow:0 0 0 4px var(--gelb),0 0 0 6px var(--dunkel);transform:translateY(-5px)}
+.hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:12px}
+.hand>.karte,.hand>.skarte{max-width:230px}
+.skarte{--typ:var(--gelb);--tfg:var(--dunkel)}
+.skarte .kk{font-size:5.2cqw}.ko{text-align:right}.ko b{display:block;font-size:4.8cqw!important;text-transform:uppercase}.ko small{font-size:4.3cqw;text-transform:none;font-weight:400}
+.skarte .kw{gap:4cqw}.skarte .w{height:17cqw}.skarte .kw .w b{font-size:8cqw}.skarte .w small{font-size:4.6cqw}.skarte .w.ja{border-bottom:1.3cqw solid var(--dunkel)}
+.kt{position:absolute;left:30.2cqw;top:28.5cqw;width:61.8cqw;height:78cqw;background:var(--gelbm);padding:4cqw;font-size:5.7cqw;line-height:1.25;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.kg{border-top:1px solid var(--dunkel);padding-top:1.6cqw;font-weight:600;font-size:5cqw}.kg small{display:block;font-size:3.8cqw;font-weight:400;color:#77746f}
+.skarte .kn{top:auto;bottom:6cqw}.skarte .kn b{white-space:normal;line-height:1.05;hyphens:manual}
+.anz{position:absolute;left:7cqw;top:82cqw;background:var(--dunkel);color:#fff;font-size:8cqw;font-weight:700;padding:1.6cqw 2.6cqw}
+.skarte.jetzt{box-shadow:0 0 0 3px var(--blau)}
+.skarte:disabled{opacity:.5}
+.ruecken{display:inline-flex;gap:5px;vertical-align:middle;margin:0 4px}
+.ruecken i{width:30px;height:42px;border-radius:2px;background:#3f3f40 url(ruecken.png) center/150px;box-shadow:0 1px 2px #0006}
+
+/* ---- kleine Spielerzeile */
+.kader{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:5px}
+.kader.markt{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:16px 14px}
+.kader.markt .karte{margin-bottom:6px}
+.mini{display:flex;gap:7px;align-items:center;background:var(--papier);border-left:7px solid var(--typ);padding:0 5px 0 0;font-size:13px;min-height:42px;line-height:1.2}
+.mini .mk{position:relative;width:36px;height:42px;flex:none;background:var(--tbg);overflow:hidden}
+.mini .mk .kopf{position:absolute;left:-7%;bottom:0;width:114%;height:92%}
+.mini .mt{flex:1;overflow:hidden}.mini .mt b,.mini .mt small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .mt small{font-size:11.5px;color:var(--mute)}
+.mini button{min-height:28px;padding:0 8px}
+.mini em{font:700 10px "Chakra Petch",Arial;background:var(--dunkel);color:#fff;padding:1px 4px;margin-left:4px}
+
+/* ---- Taktik-Chips */
+.chipfeld{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.tchip{display:flex;flex-direction:column;text-align:left;background:var(--papier);border:0;border-radius:3px;padding:0 0 8px;box-shadow:0 1px 3px #0005;color:var(--dunkel);font-weight:500;line-height:1.25;min-height:104px;overflow:hidden;justify-content:flex-start}
+.tchip .tk{display:flex;justify-content:space-between;gap:6px;align-items:center;padding:4px 9px;font-size:10px;text-transform:uppercase;font-weight:400;background:var(--l0);line-height:1.15}
+.tchip .tk b{font-weight:700;white-space:nowrap}.tchip .tk span{text-align:right}
+.l1>.tk{background:var(--l1)!important}.l2>.tk{background:var(--l2)!important;color:#fff}.l3>.tk{background:var(--l3)!important;color:#fff}
+.tchip .tn{font-weight:700;font-size:15px;text-transform:uppercase;padding:6px 9px 0;line-height:1.1}
+.tchip .tb{font-size:12px;color:#77746f;padding:3px 9px 0}
+.tchip .tb::after{content:"";display:block;width:24px;height:2px;background:#aaa7a3;margin:3px 0}
+.tchip .te{font-size:12.5px;font-weight:600;padding:0 9px}
+.tchip .tf{margin-top:auto;padding:5px 9px 0;font-size:12px;color:var(--mute)}
+button.tchip:hover:not(:disabled){background:#fff;box-shadow:0 4px 10px #0006}
+.tchip.jetzt,.szeile.jetzt{box-shadow:0 0 0 3px var(--blau)}
+.tchip.aus{opacity:.5}.tchip:disabled{opacity:.5}
+.tchip.weg{align-items:center;justify-content:center;text-align:center;background:var(--l0);padding:8px;gap:3px;opacity:.85}
+.tchip.weg.l1{background:var(--l1)}.tchip.weg.l2{background:var(--l2);color:#fff}.tchip.weg.l3{background:var(--l3);color:#fff}
+.tchip.weg small{font-size:10px;text-transform:uppercase}.tchip.weg b{font-size:17px}.tchip.weg span{font-size:12px}
+
+/* ---- Skill-Zeilen (Spieltagsleiste) */
+.szeile{display:flex;flex-direction:column;text-align:left;background:var(--papier);border:0;border-radius:3px;padding:0 0 7px;box-shadow:0 1px 3px #0005;font-weight:500;line-height:1.25;justify-content:flex-start;color:var(--dunkel);overflow:hidden}
+.szeile .zk{display:flex;justify-content:space-between;background:var(--gelb);padding:4px 9px;font-size:10.5px;text-transform:uppercase;font-weight:600}
+.szeile .zt{padding:5px 9px 0}.szeile .zt b{display:block;font-size:13.5px;text-transform:uppercase;line-height:1.1}.szeile .zt i{font-style:normal;background:var(--dunkel);color:#fff;padding:0 4px}
+.szeile .zt small{display:block;font-size:11.5px;margin-top:3px}
+.szeile.sel{box-shadow:0 0 0 3px var(--gelb),0 0 0 5px var(--dunkel)}
+.szeile.weg{opacity:.45;filter:grayscale(1)}
+button.szeile:hover{background:#fff}
+
+/* ---- Bonus-Schiene */
+.schiene{display:grid;grid-template-columns:1fr 1.25fr 1.4fr 1.25fr 1fr;background:var(--l3);color:#fff}
+.schiene span{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 2px;border-right:1px solid #fff6;line-height:1.1}
+.schiene span:last-child{border-right:0}
+.schiene b{font-size:19px}.schiene small{font-size:11px;font-weight:500}
+.schiene.l1{background:var(--l1);color:var(--dunkel)}.schiene.l2{background:var(--l2)}
+.schiene.l0{background:#fff;color:#8b8987;outline:1.5px dashed #9b9895;outline-offset:-1.5px}.schiene.l0 span{border-right:1px dashed #9b9895}
+.schiene .on{background:var(--gelb)!important;color:var(--dunkel)!important}
+.zyl{display:inline-flex;gap:3px;align-items:center;vertical-align:middle;flex-wrap:wrap}
+.zyl i{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fbe3b8,#d9a55a 70%);border:1.5px solid #9a6a28}
+.zyl .leer{background:none;border-color:#aaa7a3}
+
+/* ---- Spieltag */
+.mlay{display:grid;grid-template-columns:minmax(0,1fr) 384px;gap:18px;max-width:1500px;margin:0 auto;padding:14px max(1.4vw,12px) 24px;align-items:start}
+.mlinks{display:grid;gap:16px}
+.mrechts{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;background:#fff;border:1.5px solid var(--dunkel);scrollbar-width:thin}
+.mrechts .kopfband{position:sticky;top:0;z-index:3}
+.kopfband{display:flex;gap:12px;align-items:center;color:#fff;padding:8px 12px;text-transform:uppercase;font-weight:700;font-size:18px;line-height:1.1}
+.kopfband .wbox{background:#fff;padding:4px 6px;display:flex}
+.kopfband small{display:block;font-weight:500;font-size:12px;text-transform:none}
+.blk{padding:10px 12px 12px}
+.blk+.blk{border-top:1px solid var(--line)}
+.blk>h4{margin:0 0 8px;font-size:14px;text-transform:uppercase;display:flex;justify-content:space-between;gap:8px;align-items:center;line-height:1.2}
+.blk>h4 small{font-weight:600;font-size:12px;text-transform:none;color:var(--mute);display:flex;gap:4px;align-items:center}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:9px;align-items:stretch}
+.punkte{display:inline-flex;gap:4px}.punkte i{width:12px;height:12px;border:2px solid var(--dunkel);background:var(--gelb)}.punkte i.x{background:#d5d2cc;border-color:#a9a7a4}
+.stadion{background:var(--dunkel);color:#fff;padding:12px max(2.4vw,14px) 14px}
+.mlinks .stadion{padding:9px 12px}
+.mlinks .score{margin-bottom:7px}.mlinks .tafel{font-size:36px}.mlinks>.panel{padding-top:11px}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;margin-bottom:10px}
+.score .tn{display:flex;gap:10px;align-items:center;font-weight:700;font-size:clamp(16px,1.9vw,24px);text-transform:uppercase;line-height:1.1}
+.score .tn>span{overflow:hidden}
+.score .wbox{background:#fff;padding:4px 7px;display:flex}
+.score .tn small{display:block;font-weight:500;font-size:12.5px;color:#cfcdca;text-transform:none;margin-top:3px}
+.score .r{text-align:right;flex-direction:row-reverse}
+.tafel{font-weight:700;font-size:clamp(30px,4.4vw,46px);line-height:1.15;background:#1d1d1f;border:2px solid #6a696c;padding:0 16px;color:var(--gelb);letter-spacing:2px}
+.brett{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;border:2px solid #5b5b5e}
+.brett>.rand{background:var(--dunkel);color:#fff;display:grid;place-items:center;font-weight:700;letter-spacing:1px;font-size:14px;position:relative}
+.brett>.rand span{writing-mode:vertical-rl}
+.brett>.rand.links::after,.brett>.rand.rechts::after{content:"";position:absolute;top:36%;bottom:36%;width:9px;border:2px solid #fff;background:repeating-linear-gradient(0deg,#fff 0 1px,transparent 1px 8px)}
+.brett>.rand.links::after{right:0;border-right:0}.brett>.rand.rechts::after{left:0;border-left:0}
+.brett>.rand.links span{transform:rotate(0);margin-right:12px}.brett>.rand.rechts span{margin-left:12px;transform:rotate(180deg)}
+.brett>.schiene{grid-column:2}.brett>.eck{background:var(--dunkel);display:grid;place-items:center}
+.platz{position:relative;display:grid;grid-template-columns:1fr 1.25fr 1.4fr 1.25fr 1fr;height:clamp(110px,15.5vh,170px);background:repeating-linear-gradient(90deg,var(--gras) 0 5.9%,var(--gras2) 5.9% 11.8%);border:solid var(--kreide);border-width:0 2px}
+.zone{position:relative;border-right:2px solid var(--kreide);display:grid;place-items:center}
+.zone:last-child{border-right:0}
+.zone.box::after{content:"";position:absolute;top:26%;bottom:26%;width:30%;border:2px solid var(--kreide)}
+.zone.box.l::after{left:-2px;border-left:0}.zone.box.r::after{right:-2px;border-right:0}
+.zone.mitte::before{content:"";position:absolute;left:50%;top:50%;height:58%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid var(--kreide);border-radius:50%}
+.zone.aktiv{background:#ffcc0238;box-shadow:inset 0 0 0 3px var(--gelb)}
+.ball{position:relative;z-index:2;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 45%,#cfd6d1 75%);box-shadow:0 5px 0 rgba(0,0,0,.28),inset -3px -4px 0 #0002}
+.ball::after{content:"";position:absolute;inset:11px;background:#1b1b1b;clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%)}
+@media (prefers-reduced-motion:no-preference){.ball.neu{animation:hop .5s ease-out}}
+@keyframes hop{0%{transform:translateY(-14px)}60%{transform:translateY(2px)}100%{transform:none}}
+.statusleiste{margin:9px 0 0;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:#cfcdca}.statusleiste b{color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:3px;padding:5px 11px;min-height:36px;font-size:14px;display:inline-flex;gap:7px;align-items:center}
+.spiel{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;align-items:start}
+.aufgabe{font-weight:700;font-size:21px;margin-bottom:6px;line-height:1.15}
+.hinweis{background:var(--gelbh);border-left:5px solid var(--gelb);padding:8px 12px;font-size:14px;margin:8px 0}
+.fehler{color:var(--rot);font-size:14px;font-weight:600;min-height:21px}
+.legeleiste{position:sticky;bottom:0;z-index:4;background:#fff;border-top:3px solid var(--dunkel);margin:14px -16px -16px;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
+.erg .seiten{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;margin-top:8px}
+.erg .zahl{font-weight:700;font-size:48px;text-align:center;line-height:1;display:flex;gap:8px;align-items:center}
+.erg .zahl span{padding:6px 10px;background:var(--l0);min-width:64px}
+.erg .zahl .win{background:var(--gelb)}
+.erg .gelegt{display:flex;flex-wrap:wrap;gap:8px;margin-top:7px}.erg .gelegt>*{width:118px}
+.erg .r{text-align:right}.erg .r .gelegt{justify-content:flex-end}
+.wurf{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:5px;background:#fff;border:2px solid var(--dunkel);font-weight:700;margin:6px 2px 0;font-size:15px}
+.torflash{font-weight:700;font-size:32px;color:var(--dunkel);background:var(--gelb);text-align:center;padding:7px;margin:10px 0;text-transform:uppercase}
+.log{max-height:340px;overflow:auto;font-size:13.5px}
+.log div{padding:6px 0;border-bottom:1px solid var(--line)}
+.tipp{font-size:14px}.tipp table{width:100%;border-collapse:collapse}.tipp td{padding:4px 6px;border-bottom:1px solid var(--line)}
+.tipp td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.balken{height:8px;background:var(--blau)}
+details summary{cursor:pointer;font-weight:600;min-height:32px;padding-top:4px}
+.scroll{overflow-x:auto}
+
+/* ---- Geldphase: Farbfelder wie auf dem Hauptspielbrett */
+.abox{margin:16px 0;background:#f2f2f2;padding:0}
+.abox>h4{margin:0;padding:9px 14px 5px;font-size:15px;text-transform:uppercase;display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:space-between;align-items:baseline;line-height:1.2}
+.abox>h4::after{content:"";flex:1 0 100%;height:3px;background:var(--dunkel);margin-top:3px}
+.abox>h4 small{font-weight:500;font-size:12.5px;text-transform:none;color:var(--mute)}
+.abox>.inh{padding:6px 14px 14px}
+.abox.markt{background:var(--blauh)}.abox.markt>h4::after{background:var(--blau)}
+.abox.skill{background:var(--gelbh)}.abox.skill>h4::after{background:var(--gelb)}
+.abox.aus>.inh{opacity:.6}
+.abox.hand-b{background:none;margin-bottom:10px}.abox.hand-b>h4,.abox.hand-b>.inh{padding-left:0;padding-right:0}
+.schienen{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.schienen button{padding:0;border:0;display:block;min-height:0;text-align:center;overflow:hidden;box-shadow:0 1px 3px #0005}
+.schienen button:hover:not(:disabled){box-shadow:0 4px 10px #0006}
+.schienen .schiene small{font-size:10px}
+.schienen .kap{display:flex;justify-content:space-between;padding:7px 10px;font-weight:700;background:#fff}
+.fitwahl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:560px}
+.fitwahl button{display:grid;justify-items:center;gap:5px;padding:10px 4px;background:#e8e8e8;border-color:transparent}
+.fitwahl button:hover:not(:disabled){background:#fff;border-color:var(--dunkel)}
+.fitwahl b{font-size:17px}
+.auslage{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px;max-width:640px}
+.lizband{padding:5px 10px;font-weight:700;font-size:13px;display:flex;justify-content:space-between;gap:8px;margin:12px 0 8px}
+.lizband small{font-weight:500}
+.lizband.l0{background:var(--l0)}.lizband.l1{background:var(--l1)}.lizband.l2{background:var(--l2);color:#fff}.lizband.l3{background:var(--l3);color:#fff}
+.lizband.zu{opacity:.45}
+.platzhalter{border:1.5px dashed #aaa7a3;color:#8b8987;display:grid;place-items:center;font-size:12px;min-height:44px;text-align:center;border-radius:3px}
+.besitz{display:flex;justify-content:space-between;align-items:center;background:var(--papier);padding:7px 9px;font-weight:600;font-size:12.5px;line-height:1.15;min-height:44px;box-shadow:0 1px 2px #0004;border-radius:3px;text-transform:uppercase}
+.tafelp{background:#fff;border:1.5px solid var(--dunkel)}.tafelp .blk .lizband{margin:8px 0 6px}
+table.tab{width:100%;border-collapse:collapse;font-size:14px}table.tab th{background:var(--dunkel);color:#fff;font-weight:600}table.tab th,table.tab td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}table.tab tbody tr:nth-child(even){background:var(--papier)}table.tab tr.ich{background:var(--gelbh)!important}
+.leiste{display:grid;grid-template-columns:34px repeat(19,minmax(34px,1fr));gap:2px;margin-top:4px}
+.leiste>b{background:var(--dunkel);color:#fff;writing-mode:vertical-rl;transform:rotate(180deg);display:grid;place-items:center;font-size:10.5px;text-transform:uppercase;padding:2px}
+.leiste>span{background:#efede9;min-height:62px;padding:3px;font-size:12px;font-weight:600;color:#8b8987;display:flex;flex-direction:column;gap:2px}
+.leiste>span.f{background:#dddbd6;color:var(--dunkel);font-weight:700}.leiste>span div{display:flex;flex-wrap:wrap;gap:1px;justify-content:center}
+.begegnung{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.begegnung>:first-child{justify-self:end;text-align:right}.begegnung b{font-size:19px;background:var(--dunkel);color:var(--gelb);padding:1px 10px}
+@media(max-width:1080px){.mlay{grid-template-columns:minmax(0,1fr)}.mrechts{position:static;max-height:none;grid-row:2}.mlinks{display:contents}.mlinks>.oben{grid-row:1}
+.duo{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(170px,1fr);overflow-x:auto;padding:4px}}
+@media(max-width:900px){.spiel{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.hand,.kader.markt,.auslage{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px}.brett{grid-template-columns:22px minmax(0,1fr) 22px}.brett>.rand{font-size:11px}.platz{height:104px}.schiene b{font-size:15px}.schiene small{font-size:9px}
+.score .tn{font-size:14px}.score .wbox{display:none}.score .tn small{font-size:11px}.tafel{padding:0 9px}.panel{padding:12px}.legeleiste{margin:12px -12px -12px;padding:9px 12px}.erg .gelegt>*{width:84px}.erg .zahl{font-size:26px;gap:4px}.erg .zahl span{min-width:38px;padding:4px 5px}}
+
+@media(prefers-reduced-motion:no-preference){.erg .gelegt>*{animation:auf .28s ease-out}@keyframes auf{from{transform:rotateY(80deg);opacity:.2}to{transform:none;opacity:1}}}
+
+/* ---- kompakte Leiste */
+.tchip.knapp{min-height:0;padding-bottom:6px}.tchip.knapp .tk{padding:3px 8px}.tchip.knapp .tn{font-size:12.5px;padding:4px 8px 0}.tchip.knapp .te{font-size:11.5px;font-weight:500;padding:1px 8px 0}.tchip.knapp .tf{padding:2px 8px 0;font-size:11px}
+.mrechts .tchip.weg{min-height:0;padding:5px}.mrechts .tchip.weg b{font-size:14px}
+.kopfband button{margin-left:auto;background:transparent;color:#fff;border-color:#fff9;text-transform:none;font-size:12px;min-height:30px}.kopfband button:hover:not(:disabled){background:#0003}
+/* ---- Startseite */
+.buehne{background:linear-gradient(90deg,#343436 35%,#34343600),#3f3f40 url(ruecken.png) center/300px;color:#fff;overflow:hidden}
+.buehne .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:center;padding:26px max(2.4vw,14px)}
+.buehne h2{font-size:clamp(28px,3.6vw,48px);text-transform:uppercase;line-height:1.05}.buehne p{font-size:17px;max-width:32em}
+.buehne .wbox{background:#fff;padding:5px 7px}
+.faecher{display:flex;justify-content:center;padding:18px 0 30px}.faecher>div{width:176px;flex:none;margin:0 -28px;transform-origin:50% 130%}
+.faecher>div:nth-child(1){transform:rotate(-14deg)}.faecher>div:nth-child(2){transform:rotate(-7deg)}.faecher>div:nth-child(4){transform:rotate(7deg)}.faecher>div:nth-child(5){transform:rotate(14deg)}
+@media(max-width:800px){.buehne .wrap{grid-template-columns:minmax(0,1fr)}.faecher>div{width:112px;margin:0 -20px}}

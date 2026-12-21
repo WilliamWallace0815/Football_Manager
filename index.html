@@ -3,127 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fußballmanager Saison</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
-<style>
-:root{color-scheme:light dark;
---bg:light-dark(#f3f3f3,#121212);--panel:light-dark(#ffffff,#1c1c1c);--ink:light-dark(#1a1a1a,#ececec);--mute:light-dark(#666666,#a3a3a3);
---line:light-dark(#dcdcdc,#333333);--gruen:#0b6b32;--gruen2:#085227;--gruenhell:light-dark(#e6f2ea,#16261c);--gras:#2f8a47;--gras2:#287a3e;--kreide:#f4fbf5;--akz:#ffcc1a;--rot:#d8402b;--blau:#2a6fdb;
---card:light-dark(#fafafa,#232323)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
-h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;line-height:1.05;margin:0}
-h1{font-size:clamp(32px,5vw,46px)}h2{font-size:26px}h3{font-size:20px}
-.band{padding:18px max(4vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-header.top{background:var(--gruen);color:#fff;padding:16px max(4vw,16px) 14px}
-header.top .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end;justify-content:space-between}
-header.top p{margin:4px 0 0;color:#d4ecdc;font-size:15px}
-button{font:600 16px Barlow,Arial,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-button:focus-visible,select:focus-visible,input:focus-visible,.karte:focus-visible{outline:3px solid var(--akz);outline-offset:2px}
-button.haupt{background:var(--akz);border-color:#d9a900;color:#1b1500}
-button.klein{min-height:36px;padding:4px 10px;font-size:15px}
-button:disabled{opacity:.45;cursor:not-allowed}
-select,input{font:16px Barlow,Arial,sans-serif;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
-.zeile{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.mute{color:var(--mute)}.klein-t{font-size:14px}
-label.cb{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:15px}
-label.cb input{min-height:auto;width:20px;height:20px;margin-top:2px}
-.feld{margin:14px 0 6px}.feld>.cond{font-size:18px;display:block;margin-bottom:6px}
-.zaehler{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:15px}
-.zaehler .zeile{gap:4px}.zaehler b{display:inline-block;width:20px;text-align:center}
-.kader{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
-.kader.markt{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
-.mini{display:flex;justify-content:space-between;gap:6px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--typ);border-radius:8px;padding:4px 4px 4px 8px;font-size:14px;background:var(--card)}
-.mini span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mini button{min-height:30px;padding:0 8px}
-.t-Amateur{--typ:#9aa39d}.t-Jungprofi{--typ:#1aa39a}.t-Leistungsträger{--typ:#2a6fdb}.t-Schlüsselspieler{--typ:#c2410c}.t-Star{--typ:#e8b100}
-/* Spielfeld */
-.stadion{background:var(--gruen2);padding:14px max(4vw,16px) 18px;color:#eef7f0}
-.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;max-width:1240px;margin:0 auto 12px}
-.score .tn{font:700 clamp(20px,3vw,30px) "Barlow Condensed",Arial,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.score .tn small{display:block;font:500 14px Barlow,Arial,sans-serif;color:#d4ecdc}
-.score .r{text-align:right}
-.tafel{font:700 clamp(34px,6vw,54px) "Barlow Condensed",Arial,sans-serif;background:#04260f;border:2px solid #3f8f5b;border-radius:12px;padding:2px 18px;color:var(--akz);letter-spacing:2px}
-.platz{position:relative;max-width:1240px;margin:0 auto;display:grid;grid-template-columns:1fr 1.25fr 1.4fr 1.25fr 1fr;border:3px solid var(--kreide);border-radius:6px;overflow:hidden;
-background:repeating-linear-gradient(90deg,var(--gras) 0 60px,var(--gras2) 60px 120px);min-height:150px;box-shadow:0 10px 0 #053d1b}
-.zone{position:relative;border-right:2px solid rgba(244,251,245,.75);padding:8px 6px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;font-size:13px;color:#eaf7ee}
-.zone:last-child{border-right:0}
-.zone .zn{font-weight:600;text-shadow:0 1px 0 #0006}
-.zone .rollen{font-size:12px;opacity:.9}
-.zone.box::after{content:"";position:absolute;top:28%;bottom:28%;width:22%;border:2px solid rgba(244,251,245,.75)}
-.zone.box.l::after{left:-2px;border-left:0}.zone.box.r::after{right:-2px;border-right:0}
-.zone.mitte::before{content:"";position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border:2px solid rgba(244,251,245,.75);border-radius:50%}
-.zone.aktiv{background:rgba(255,204,26,.18)}
-.ball{position:relative;z-index:2;align-self:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 45%,#cfd6d1 75%);box-shadow:0 6px 0 rgba(0,0,0,.25),inset -3px -4px 0 #0002}
-.ball::after{content:"";position:absolute;inset:10px;background:#1b1b1b;clip-path:polygon(50% 0,100% 38%,82% 100%,18% 100%,0 38%)}
-@media (prefers-reduced-motion:no-preference){.ball{animation:hop .5s ease-out}}
-@keyframes hop{0%{transform:translateY(-14px)}60%{transform:translateY(2px)}100%{transform:none}}
-.statusleiste{max-width:1240px;margin:10px auto 0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#d4ecdc}
-.statusleiste b{color:#fff}
-/* Karten */
-.hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
-.karte{position:relative;text-align:left;border:2px solid var(--line);border-top:8px solid var(--typ);border-radius:12px;background:var(--card);padding:8px 10px 10px;min-height:150px;display:flex;flex-direction:column;gap:4px;font-weight:500;color:var(--ink)}
-.karte.sel{border-color:var(--akz);box-shadow:0 0 0 3px var(--akz);transform:translateY(-4px)}
-.karte .nm{font:700 18px "Barlow Condensed",Arial,sans-serif;line-height:1.05}
-.karte .ty{font-size:12px;color:var(--mute)}
-.karte .gross{font:700 38px "Barlow Condensed",Arial,sans-serif;line-height:1;margin-top:auto}
-.karte .gross small{font-size:14px;color:var(--mute);margin-left:4px}
-.werte{display:grid;grid-template-columns:repeat(5,1fr);font-size:12px;text-align:center;border-top:1px solid var(--line);padding-top:4px}
-.werte span.on{background:var(--akz);color:#1b1500;border-radius:4px;font-weight:700}
-.tw{position:absolute;right:8px;top:6px;font:700 12px Barlow,Arial;background:#1b1b1b;color:#fff;border-radius:4px;padding:0 5px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border-radius:999px;padding:6px 14px;min-height:40px;font-size:15px}
-.chip.sel{background:var(--akz);color:#1b1500;border-color:#d9a900}
-.spiel{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
-@media(max-width:900px){.spiel{grid-template-columns:minmax(0,1fr)}}
-.aufgabe{font:700 24px "Barlow Condensed",Arial,sans-serif;margin-bottom:6px}
-.hinweis{background:light-dark(#fff6d6,#3a3210);border-radius:10px;padding:8px 12px;font-size:15px;margin:8px 0}
-.fehler{color:var(--rot);font-size:15px;min-height:22px}
-.erg{border-radius:14px;border:1px solid var(--line);padding:12px;background:var(--card)}
-.erg .seiten{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
-.erg .zahl{font:700 44px "Barlow Condensed",Arial,sans-serif;text-align:center;min-width:60px}
-.erg .win{color:var(--gras)}
-.wurf{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;background:#fff;color:#111;border:1px solid #999;font-weight:700;margin:0 2px;font-size:15px}
-.torflash{font:700 40px "Barlow Condensed",Arial,sans-serif;color:var(--akz);background:var(--gruen);border-radius:12px;text-align:center;padding:6px;margin:8px 0}
-.log{max-height:340px;overflow:auto;font-size:14px;border-top:1px solid var(--line)}
-.log div{padding:6px 0;border-bottom:1px solid var(--line)}
-.tipp{font-size:15px}.tipp table{width:100%;border-collapse:collapse}.tipp td{padding:4px 6px;border-bottom:1px solid var(--line)}
-.tipp td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.balken{height:8px;background:var(--gras);border-radius:4px}
-details summary{cursor:pointer;font-weight:600;min-height:32px}
-.scroll{overflow-x:auto}
-.abox{border:2px solid var(--gruen);border-radius:14px;margin:16px 0;overflow:hidden;background:var(--panel)}
-.abox>h4{margin:0;background:var(--gruen);color:#fff;padding:9px 14px;font:700 20px "Barlow Condensed",Arial,sans-serif;display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:baseline}
-.abox>h4 small{font:500 14px Barlow,Arial,sans-serif;color:#d4ecdc}
-.abox>.inh{padding:12px 14px}
-.abox.aus{border-color:var(--line)}.abox.aus>h4{background:light-dark(#e4e4e4,#2a2a2a);color:var(--mute)}.abox.aus>h4 small{color:var(--mute)}
-.abox .chip:not(:disabled),.abox button.klein:not(:disabled){border-color:var(--gruen)}
-.abox details summary{color:var(--gruen)}
-:root[data-theme=dark] .abox details summary{color:#7fd19c}
-table.tab{width:100%;border-collapse:collapse;font-size:15px}table.tab th,table.tab td{padding:6px;border-bottom:1px solid var(--line);text-align:left}table.tab tr.ich{background:light-dark(#fff6d6,#3a3210)}
-.score .tn small{white-space:normal}
-@media(max-width:600px){.zone .rollen{display:none}.zone{font-size:11px;padding:6px 3px}.platz{min-height:110px}.tafel{padding:0 10px}}
-</style>
+<title>Matchplan – der Fussballmanager</title>
+<meta name="theme-color" content="#343436">
+<link rel="stylesheet" href="schrift.css?v=7">
+<link rel="stylesheet" href="stil.css?v=7">
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <div><h1 id="titel">Fußballmanager</h1><p id="untertitel">Regelstand Version 11</p></div>
+  <div><h1 id="titel">Matchplan</h1><p id="untertitel">Regelstand Version 11</p></div>
   <div class="zeile" id="kopfknoepfe"></div>
 </div></header>
 <main id="app"><div class="band"><div class="wrap">Lädt … / Loading …</div></div></main>
-<script src="sprache.js?v=4"></script>
+<script src="sprache.js?v=7"></script>
 <script src="peerjs.min.js"></script>
 <script src="mqtt.min.js"></script>
-<script src="deck.js?v=4"></script>
-<script src="engine.js?v=4"></script>
-<script src="saison.js?v=4"></script>
-<script src="online.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="deck.js?v=7"></script>
+<script src="engine.js?v=7"></script>
+<script src="saison.js?v=7"></script>
+<script src="grafik.js?v=7"></script>
+<script src="online.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

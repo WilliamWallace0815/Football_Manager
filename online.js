@@ -83,6 +83,7 @@ const H = {
   relais: null, relaisConns: new Map(), zaehler: 0, versuche: 0, offeneVerb: 0, letzterVersuch: 0, laeuft: false, timer: null, weiter: [], fortsetzung: null
 };
 let osetup = lesenLS("fm_osetup") || { name: "Mein Verein", gegner: [] };
+C.vereineUmstellen(osetup);
 
 function hostOeffnen(raum) {
   hostSchliessen();
@@ -302,9 +303,10 @@ function matchFrage(req, lokal) {
   return frage(cidVon(m.teams[s]), matchNachricht(s, "frage", { req: ser(req) }), () => C.kiAntwort(req, false), a => {
     a = deser(a);
     const { m: mm } = g();
-    if (req.art === "legen") { const z = { baller: (a && a.baller || []).filter(Boolean), liegen: a && a.liegen || null, skill: a && a.skill || null }; return mm.zug_ok(s, z) ? z : FM.faustregel(s, mm, req.info); }
+    if (req.art === "legen") { const z = { baller: (a && a.baller || []).filter(Boolean), liegen: a && a.liegen || null, skill: a && a.skill || null }; if (a && a.linie && mm.letzte[s].includes(a.linie)) z.linie = a.linie; return mm.zug_ok(s, z) ? z : FM.faustregel(s, mm, req.info); }
     if (req.art === "taktik") return req.opts.includes(a) ? a : null;
     if (req.art === "abwerfen") return mm.hand_b[s].includes(a) ? a : FM.antwortFaust(mm, req);
+    if (req.art === "zurueck") return mm.letzte[s].includes(a) ? a : FM.antwortFaust(mm, req);
     if (req.art === "aufnehmen") return mm.bank[s].includes(a) ? a : FM.antwortFaust(mm, req);
     return a;
   });
@@ -524,7 +526,7 @@ function zeige() {
             <div class="zeile"><input id="olink" readonly value="${esc(link)}" style="flex:1 1 260px" aria-label="${L("Einladungslink", "Invite link")}"><button data-act="o-kopieren">${L("Kopieren", "Copy")}</button></div>`
           : `<p class="mute">${esc(H.fehler || statusText())}</p>`}
           <p class="mute klein-t">${L("Das Spiel läuft in deinem Browser. Lass dieses Fenster offen, bis die Saison vorbei ist. Gespeichert wird nach jeder Runde.", "The game runs in your browser. Keep this window open until the season is over. It is saved after every round.")}</p>
-          ${fort ? "" : `<div class="feld"><label class="cond" for="oname">${L("Dein Verein", "Your club")}</label><input id="oname" data-sfeld="o-name" value="${esc(osetup.name)}"></div>`}
+          ${fort ? "" : `<div class="feld"><label class="cond" for="oname">${L("Dein Verein", "Your club")}</label><input id="oname" data-sfeld="o-name" maxlength="30" value="${esc(osetup.name)}">${C.wappenWahl(osetup.name, "o-wappen")}</div>`}
           <h3 style="margin-top:14px">${L("Mitspieler", "Friends")} (${gaeste.length})</h3>
           ${gaeste.length ? gaeste.map(x => `<div class="zeile" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${istDa(x.cid) ? "🟢" : "⚪"} ${esc(x.name)}</span>${fort ? "" : `<button class="klein" data-act="o-kick" data-n="${esc(x.cid)}">${L("Entfernen", "Remove")}</button>`}</div>`).join("") : `<p class="mute">${L("Noch niemand da.", "Nobody here yet.")}</p>`}
           ${H.versuche ? `<p class="mute klein-t">${L("Verbindungsversuche", "Connection attempts")}: ${H.versuche} · ${L("davon aufgebaut", "established")}: ${H.offeneVerb}</p>` : ""}
@@ -541,8 +543,8 @@ function zeige() {
     app.innerHTML = `<div class="band"><div class="wrap"><section class="panel" style="max-width:560px">
       <h2>${L("Online-Spiel beitreten", "Join an online game")}</h2>
       ${G.fehler ? `<div class="fehler">${esc(G.fehler)}</div>` : ""}
-      <p>${L("Du wurdest zu einer Saison im Fußballmanager eingeladen. Gib deinem Verein einen Namen.", "You have been invited to a Football Manager season. Give your club a name.")}</p>
-      <div class="feld"><label class="cond" for="gname">${L("Dein Verein", "Your club")}</label><input id="gname" value="${esc(G.name || "")}" maxlength="30"></div>
+      <p>${L("Du wurdest zu einer Saison Matchplan eingeladen. Gib deinem Verein einen Namen.", "You have been invited to a Matchplan season. Give your club a name.")}</p>
+      <div class="feld"><label class="cond" for="gname">${L("Dein Verein", "Your club")}</label><input id="gname" value="${esc(G.name || "")}" maxlength="30">${C.wappenWahl(G.name, "g-wappen")}<div class="mute klein-t" style="margin-top:4px">${L("Wähle einen Verein aus dem Brettspiel oder tippe einen eigenen Namen ein.", "Pick a club from the board game or type your own name.")}</div></div>
       <div class="zeile"><button class="haupt" data-act="g-beitreten">${L("Beitreten", "Join")}</button></div></section></div></div>`;
     return;
   }
@@ -596,7 +598,9 @@ function hostStart() {
 function klick(a, el) {
   const u = g().ui;
   switch (a) {
-    case "o-neu": osetup = lesenLS("fm_osetup") || osetup; H.fortsetzung = null; hostOeffnen(neueId()); C.set({ ui: { seite: "oLobby" } }); C.render(); return;
+    case "o-wappen": C.vereinWaehlen(osetup, el.dataset.n); speichernLS("fm_osetup", osetup); lobbySenden(); C.render(); return;
+    case "g-wappen": G.name = el.dataset.n; C.render(); return;
+    case "o-neu": osetup = C.vereineUmstellen(lesenLS("fm_osetup") || osetup); H.fortsetzung = null; hostOeffnen(neueId()); C.set({ ui: { seite: "oLobby" } }); C.render(); return;
     case "o-fortsetzen": {
       const f = lesenLS("fm_online"); if (!f) return;
       hostOeffnen(f.raum);
@@ -608,7 +612,7 @@ function klick(a, el) {
     case "o-start": return hostStart();
     case "o-kopieren": { const inp = document.getElementById("olink"); inp.select(); try { navigator.clipboard.writeText(inp.value); } catch (e) { document.execCommand && document.execCommand("copy"); } el.textContent = L("Kopiert", "Copied"); return; }
     case "o-kick": { const x = H.gaeste.get(el.dataset.n); if (x) { sicherSenden(x.conn, { typ: "abgelehnt", grund: "laeuft" }); H.gaeste.delete(x.cid); } lobbySenden(); C.render(); return; }
-    case "o-mehr": if (kiZahlOk() < 6) { const frei = C.VEREINE.filter(v => !osetup.gegner.some(x => x.name === v)); osetup.gegner.push({ name: frei[0] || "KI-Verein", strategie: "wahl", staerke: "stark" }); } speichernLS("fm_osetup", osetup); lobbySenden(); C.render(); return;
+    case "o-mehr": if (kiZahlOk() < 6) { const frei = C.VEREINE.filter(v => v !== osetup.name && ![...H.gaeste.values()].some(x => x.name === v) && !osetup.gegner.some(x => x.name === v)); osetup.gegner.push({ name: frei[0] || "KI-Verein", strategie: "wahl", staerke: "stark" }); } speichernLS("fm_osetup", osetup); lobbySenden(); C.render(); return;
     case "o-weniger": osetup.gegner.pop(); speichernLS("fm_osetup", osetup); lobbySenden(); C.render(); return;
     case "o-ersetzen": return ersetzen(el.dataset.n);
     case "o-verlassen": u.verlassenFrage = true; C.render(); return;

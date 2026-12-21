@@ -1,6 +1,6 @@
-# Fußballmanager – Online (Regelstand Version 11)
+# Matchplan – der Fussballmanager, Online-Version (Regelstand Version 11, Online-Stand 7)
 
-Browser-Version des Fußballmanager-Brettspiels: Saison gegen KI-Vereine, freies Match und **Online-Saison mit Freunden**.
+Browser-Version des Brettspiels: Saison gegen KI-Vereine, freies Match und **Online-Saison mit Freunden**.
 Oberfläche auf Deutsch oder Englisch (Knopf oben rechts).
 
 ## Spielen
@@ -22,8 +22,9 @@ Die Seite ist rein statisch (HTML + JavaScript), es gibt keinen eigenen Server.
   kostenlosen öffentlichen MQTT-Server (HiveMQ, ersatzweise EMQX oder Mosquitto; Datei `mqtt.min.js`, Version 5.18.0).
 - Der Gastgeber rechnet das ganze Spiel. Mitspieler bekommen nur ihre eigenen Fragen und den öffentlichen Stand.
   Die verdeckten Karten des Gegners werden vor dem Senden neu gemischt, der Zufallsgenerator wird nicht verschickt.
-- Dateien: `index.html` (Seite + Design), `app.js` (Oberfläche), `online.js` (Netz), `sprache.js` (Deutsch/Englisch),
-  `engine.js` (Match), `saison.js` (Saison und Geldphase), `deck.js` (Kartendeck).
+- Dateien: `index.html` (Seite), `stil.css` (Design), `schrift.css` (Schrift Chakra Petch, SIL Open Font License),
+  `grafik.js` (Karten, Chips, Wappen, Schienen), `portraits.png` und `ruecken.png` (Bilder), `app.js` (Oberfläche), `online.js` (Netz), `sprache.js` (Deutsch/Englisch),
+  `engine.js` (Match), `saison.js` (Saison und Geldphase), `deck.js` (Kartendeck wie auf den gedruckten Spielerkarten).
 - Test mit eigenem PeerJS-Server: `index.html?peerhost=127.0.0.1&peerport=9000`.
 
 ## GitHub Pages
@@ -33,7 +34,7 @@ GitHub Pages ein bezahltes Konto (GitHub Pro). Die veröffentlichte Seite ist f�
 
 ---
 
-# Football Manager – Online (rules version 11)
+# Matchplan – Online (rules version 11)
 
 Browser version of the football manager board game: a season against AI clubs, a free match and an **online season with
 friends**. The interface is available in German or English (button at the top right). Host a game, send the invite link,
