@@ -1,4 +1,4 @@
-/* Fußballmanager – Saison und Geldphase (Regelstand Version 5), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
+/* Fußballmanager – Saison und Geldphase (Regelstand Version 12), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
    Braucht engine.js (FM). Entscheidungen von Menschen laufen über Generatoren wie im Match. */
 (function (root) {
 "use strict";
@@ -7,8 +7,8 @@ const FM = root.FM || (typeof require !== "undefined" ? require("./engine.js") :
 const FMT = root.FMT || { L: de => de, typ: x => x, taktik: x => x, skill: x => x, profil: x => x, beide: fn => { const x = fn(); return { de: x, en: x }; } };
 const L = (de, en) => FMT.L(de, en);
 const R = {
-  EINKOMMEN: 90, LIZENZ_PREIS: [30, 60, 90], SKILL_AUSLAGE: 3, ABWERB_AUFSCHLAG: 20,
-  FITNESS_PAKETE: [[1, 10], [2, 30], [3, 50]], MIN_ERHOEHUNG: 10, KADER_MAX: 14, AMATEURE_MAX: 9, MARKT_FAKTOR: 2,
+  EINKOMMEN: 80, AKQUISE: 10, FIT_VORRAT_MAX: 10, LIZENZ_PREIS: [30, 60, 90], SKILL_AUSLAGE: 3, ABWERB_AUFSCHLAG: 20,
+  FITNESS_PAKETE: [[1, 20], [2, 30], [3, 40]], MIN_ERHOEHUNG: 10, KADER_MAX: 14, AMATEURE_MAX: 9, MARKT_FAKTOR: 2,
   MARKT_MAX_RUNDEN_OHNE_GEBOT: 2, SKILL_KOPIEN: 4, TAKTIK_VORRAT: { 2: 2, 3: 2, 4: 4, 5: 4, 6: 4 }, RUNDEN: { 2: 6, 3: 6, 4: 6, 5: 5, 6: 5 },
   MINDESTPREIS: { Amateur: 0, Jungprofi: 10, "Leistungsträger": 20, "Schlüsselspieler": 30, Star: 50 }
 };
@@ -49,7 +49,7 @@ const STRATEGIEN = {
 class KI {
   constructor(strategie, sponsor, rng) {
     Object.assign(this, STRATEGIEN[strategie]);
-    this.name = strategie; this._sponsor = sponsor; this.rng = rng; this.abwerben = true;
+    this.name = strategie; this._sponsor = sponsor; this.rng = rng; this.abwerben = false;
     this.profil = this.rng.choice([0, 1, 2]);
   }
   faktor(t, sp) {
@@ -108,9 +108,12 @@ class KI {
       if (plan !== null && r >= plan && t.geld >= R.LIZENZ_PREIS[t.lizenz]) return { a: ["lizenz", t.profil === null ? this.profil : t.profil] };
     }
     if (sp.picks_erlaubt(t, z) > 0) { const a = this._pick(t, sp); if (a) return { a }; }
-    if (this.fitness_paket !== null && !z.fitness) {
-      const [, p] = R.FITNESS_PAKETE[this.fitness_paket];
-      if (t.geld >= p && t.fitness < 4) return { a: ["fitness", this.fitness_paket] };
+    if (this.fitness_paket !== null) {   // Version 12: Kauf aus dem gemeinsamen Vorrat, beliebig oft
+      const ziel = this.fitness_paket === 1 ? 6 : 3;
+      for (let i = this.fitness_paket === 1 ? 2 : 0; i >= 0; i--) {
+        const [n, p] = R.FITNESS_PAKETE[i];
+        if (t.fitness < ziel && t.geld >= p + 20 && sp.fit_vorrat >= n) return { a: ["fitness", i] };
+      }
     }
     const neu = this._markt(t, sp);
     if (!neu) return null;
@@ -173,7 +176,7 @@ class KI {
     const moeg = [];
     if (!z.lizenz && t.lizenz < 3 && t.geld >= R.LIZENZ_PREIS[t.lizenz]) moeg.push(["lizenz", this.profil]);
     if (sp.picks_erlaubt(t, z) > 0) { const p = this._pick(t, sp, "taktik"); if (p) moeg.push(p); }
-    if (!z.fitness) R.FITNESS_PAKETE.forEach(([, p], i) => { if (t.geld >= p) moeg.push(["fitness", i]); });
+    R.FITNESS_PAKETE.forEach(([n, p], i) => { if (t.geld >= p && sp.fit_vorrat >= n && t.fitness < 6) moeg.push(["fitness", i]); });
     if (t.kader.length < R.KADER_MAX)
       for (const b of sp.auslage.keys()) if (mindest(b) <= t.geld && !(b.typ === "Amateur" && amateure(t) >= R.AMATEURE_MAX)) moeg.push(["bieten", b, mindest(b)]);
     if (!moeg.length || this.rng.random() < 0.25) return null;
@@ -221,6 +224,7 @@ class Saison {
     this.rng.shuffle(this.skill_stapel);
     this.skill_auslage = []; this._skills_auffuellen();
     this.taktik_vorrat = {}; for (const k of Object.keys(FM.TAKTIKEN)) this.taktik_vorrat[k] = this.n - 1;  // Version 8: Spieleranzahl - 1
+    this.fit_vorrat = 0;   // Version 12: gemeinsamer Fitness-Vorrat
     this.plan = erstelle_spielplan(this.n);
     this.runde = 0; this.ergebnisse = []; this.reihenfolge = this.teams.slice();
     this.auktionen = new Map(); this.gepasst = new Set(); this.ziel_runde = new Set(); this.gekauft = new Set(); this.aktiv = [];
@@ -248,7 +252,7 @@ class Saison {
   *rundeGen(r) {
     const paarungen = this.plan[r];
     this.runde = r + 1;
-    for (const t of this.teams) t.geld += this.einkommen(t);
+    for (const t of this.teams) { t.geld += this.einkommen(t); t.akquise = 0; }
     this.reihenfolge = r === 0 ? this.teams.slice() : this.tabelle().reverse();
     this.phase = "geld";
     yield* this.geldphase();
@@ -263,10 +267,15 @@ class Saison {
     const rs = new Map(this.teams.map(t => [t, { lizenz: false, fitness: false, picks: 0, aktionen: 0 }]));
     this.rs = rs;
     this.ziel_runde = new Set(); this.gekauft = new Set(); this.auktionen = new Map();
+    this.fit_vorrat = Math.min(R.FIT_VORRAT_MAX, (this.fit_vorrat || 0) + this.n + 1);   // Version 12: jede Runde Spieleranzahl + 1, höchstens 10
     const aktiv = this.reihenfolge.slice(); this.aktiv = aktiv; this.gepasst = new Set();
     while (aktiv.length) {
-      for (const t of aktiv.slice()) {
-        if (!aktiv.includes(t)) continue;
+      for (const t of this.reihenfolge) {
+        if (!aktiv.length) break;
+        if (!aktiv.includes(t)) {   // Version 12: Sponsorakquise bringt 10k, jedes Mal wenn man an der Reihe wäre
+          if (this.gepasst.has(t.name)) { t.geld += R.AKQUISE; t.akquise = (t.akquise || 0) + R.AKQUISE; }
+          continue;
+        }
         const z = rs.get(t);
         // Version 10: Auktionen, die dieser Spieler eröffnet hat, werden jetzt entschieden (er darf vorher noch einmal überbieten)
         for (const au of [...this.auktionen.values()]) if (au.erst === t) yield* this._auktion_entscheiden(au, true);
@@ -279,7 +288,7 @@ class Saison {
           ok = plan && !this.pruefen(t, plan.a, z) ? yield* this._ausfuehren(t, plan.a, z) : false;
         }
         for (const au of offen) au.gefragt.add(t.name);   // wer an der Reihe war, hatte seine eine Chance
-        if (!ok) { aktiv.splice(aktiv.indexOf(t), 1); this.gepasst.add(t.name); this.ev(() => L(`${t.name} passt.`, `${t.name} passes.`), "pass"); }
+        if (!ok) { aktiv.splice(aktiv.indexOf(t), 1); this.gepasst.add(t.name); t.geld += R.AKQUISE; t.akquise = (t.akquise || 0) + R.AKQUISE; this.ev(() => L(`${t.name} geht in die Sponsorakquise (+${R.AKQUISE}k).`, `${t.name} goes into sponsor acquisition (+${R.AKQUISE}k).`), "pass"); }
         else z.aktionen++;
       }
       // Erstbieter hat gepasst: Auktion entscheiden, sobald alle anderen ihre Chance hatten
@@ -336,7 +345,7 @@ class Saison {
       if (t.geld < R.LIZENZ_PREIS[t.lizenz]) return L("Nicht genug Geld.", "Not enough money.");
       return "";
     }
-    if (art === "fitness") { if (z.fitness) return L("Fitnesstraining nur einmal pro Runde.", "Fitness training only once per round."); if (t.geld < R.FITNESS_PAKETE[a[1]][1]) return L("Nicht genug Geld.", "Not enough money."); return ""; }
+    if (art === "fitness") { if (this.fit_vorrat < R.FITNESS_PAKETE[a[1]][0]) return L(`Im Vorrat sind nur noch ${this.fit_vorrat} Marker.`, `Only ${this.fit_vorrat} tokens left in the pool.`); if (t.geld < R.FITNESS_PAKETE[a[1]][1]) return L("Nicht genug Geld.", "Not enough money."); return ""; }
     if (art === "taktik") {
       const m = a[1];
       if (this.picks_erlaubt(t, z) <= 0) return L("Keine Trainerzeit mehr in dieser Runde.", "No training time left this round.");
@@ -366,16 +375,7 @@ class Saison {
       if (!this.platz_fuer(t, b)) return L(`Kein Platz im Kader (${R.KADER_MAX} Baller bzw. ${R.AMATEURE_MAX} Amateure).`, `No room in the squad (${R.KADER_MAX} players or ${R.AMATEURE_MAX} amateurs).`);
       return "";
     }
-    if (art === "abwerben") {
-      const [, b, betrag] = a, bes = this.besitzer(b);
-      if (!bes || bes === t) return "Ungültiger Baller.";
-      if (this.gekauft.has(b.id)) return L("Dieser Baller kam in dieser Runde vom Transfermarkt.", "This player came from the transfer market this round.");
-      if (this.ziel_runde.has(bes.name)) return L(`${bes.name} hatte in dieser Runde schon einen Abwerbeversuch.`, `${bes.name} already had a poaching attempt this round.`);
-      if (betrag < mindest(b) + R.ABWERB_AUFSCHLAG) return `Mindestens ${mindest(b) + R.ABWERB_AUFSCHLAG}k (Marktwert + ${R.ABWERB_AUFSCHLAG}k).`;
-      if (t.geld < betrag) return L("Nicht genug Geld.", "Not enough money.");
-      if (!this.platz_fuer(t, b)) return L(`Kein Platz im Kader (${R.KADER_MAX} Baller bzw. ${R.AMATEURE_MAX} Amateure).`, `No room in the squad (${R.KADER_MAX} players or ${R.AMATEURE_MAX} amateurs).`);
-      return "";
-    }
+    if (art === "abwerben") return L("Abwerben gibt es seit Version 12 nicht mehr.", "Poaching no longer exists since version 12.");
     return L("Unbekannte Aktion.", "Unknown action.");
   }
   *_ausfuehren(t, a, z) {
@@ -383,7 +383,7 @@ class Saison {
     const art = a[0];
     const fertig = () => { this.ev(() => this._aktionText(t, a), "aktion"); return true; };
     if (art === "lizenz") { t.geld -= R.LIZENZ_PREIS[t.lizenz]; t.lizenz++; t.profil = a[1]; z.lizenz = true; return fertig(); }
-    if (art === "fitness") { const [n, p] = R.FITNESS_PAKETE[a[1]]; t.geld -= p; t.fitness += n; z.fitness = true; return fertig(); }
+    if (art === "fitness") { const [n, p] = R.FITNESS_PAKETE[a[1]]; t.geld -= p; t.fitness += n; this.fit_vorrat -= n; return fertig(); }
     if (art === "taktik") { this.taktik_vorrat[a[1]]--; t.taktiken.push(a[1]); z.picks++; return fertig(); }
     if (art === "taktik_abgeben") { t.taktiken.splice(t.taktiken.indexOf(a[1]), 1); this.taktik_vorrat[a[1]]++; return fertig(); }
     if (art === "skill") { this.skill_auslage.splice(this.skill_auslage.indexOf(a[1]), 1); t.skills.push(a[1]); this._skills_auffuellen(); z.picks++; return fertig(); }
@@ -455,24 +455,7 @@ class Saison {
   *kuendigen(t, b) {
     t.kader.splice(t.kader.indexOf(b), 1);
     t.gesperrt = t.gesperrt.filter(x => x !== b.id);
-    if (b.typ === "Amateur") { this.ev(() => L(`${t.name} kündigt ${b.name} (Amateur, aus dem Spiel).`, `${t.name} releases ${b.name} (amateur, out of the game).`), "kauf"); return; }
-    const ordn = this.reihenfolge;
-    const i = ordn.includes(t) ? ordn.indexOf(t) : 0;
-    for (let k = 1; k < ordn.length; k++) {
-      const o = ordn[(i + k) % ordn.length];
-      if (this.gepasst.has(o.name)) continue;
-      if (this.platz_fuer(o, b)) {
-        const g = o.mensch ? yield { art: "sofort", t: o, b, preis: -R.MIN_ERHOEHUNG, fuehrer: null, kuendiger: t } : o.ki.ueberbieten(o, b, -R.MIN_ERHOEHUNG, this, null);
-        if (g !== null && g !== undefined && g >= 0 && g <= o.geld) {
-          const [sieger, preis] = yield* this._sofortAuktion(b, o, g, t);
-          sieger.geld -= preis; sieger.kader.push(b); this.gekauft.add(b.id);
-          this.ev(() => L(`${t.name} kündigt ${b.name}. ${sieger.name} ersteigert ihn für ${preis}k.`, `${t.name} releases ${b.name}. ${sieger.name} wins him at auction for ${preis}k.`), "kauf");
-          return;
-        }
-      }
-    }
-    this.ablage.push(b);
-    this.ev(() => L(`${t.name} kündigt ${b.name}. Niemand bietet, er kommt auf den Ablagestapel.`, `${t.name} releases ${b.name}. Nobody bids, so he goes to the discard pile.`), "kauf");
+    this.ev(() => L(`${t.name} kündigt ${b.name}. Er ist aus dem Spiel.`, `${t.name} releases ${b.name}. He is out of the game.`), "kauf");   // Version 12: gekündigte Baller kommen weg
   }
 
   // ---------------------------------------------------------------- Spieltag
@@ -523,9 +506,9 @@ function speichern(sp) {
     teams: sp.teams.map(t => ({ name: t.name, mensch: t.mensch, strategie: t.ki ? t.ki.name : null, kiProfil: t.ki ? t.ki.profil : null,
       kiRng: t.ki ? t.ki.rng.a : null, matchki: t.matchki, geld: t.geld, kader: ids(t.kader), lizenz: t.lizenz, profil: t.profil,
       taktiken: t.taktiken, skills: t.skills, fitness: t.fitness, punkte: t.punkte, tore: t.tore, gegentore: t.gegentore,
-      gesperrt: t.gesperrt, sponsor: t.sponsor, sponsorGewaehlt: !!t.sponsorGewaehlt, nr: t.nr, staerke: t.staerkeName || null })),
+      gesperrt: t.gesperrt, sponsor: t.sponsor, sponsorGewaehlt: !!t.sponsorGewaehlt, nr: t.nr, akquise: t.akquise || 0, staerke: t.staerkeName || null })),
     stapel: ids(sp.stapel), ablage: ids(sp.ablage), auslage: [...sp.auslage].map(([b, n]) => [b.id, n]),
-    skill_stapel: sp.skill_stapel, skill_auslage: sp.skill_auslage, taktik_vorrat: sp.taktik_vorrat, ergebnisse: sp.ergebnisse,
+    skill_stapel: sp.skill_stapel, skill_auslage: sp.skill_auslage, taktik_vorrat: sp.taktik_vorrat, fit_vorrat: sp.fit_vorrat, ergebnisse: sp.ergebnisse,
     ereignisse: sp.ereignisse.slice(-400)
   };
 }
@@ -535,11 +518,11 @@ function laden(d) {
   sp.n = d.n; sp.runde = d.runde; sp.plan = d.plan; sp.rng = new FM.RNG(d.rngState); sp.fertig = d.fertig;
   sp.teams = d.teams.map(t => {
     let ki = null;
-    if (!t.mensch) { ki = Object.create(KI.prototype); Object.assign(ki, STRATEGIEN[t.strategie]); ki.name = t.strategie; ki.profil = t.kiProfil; ki.rng = new FM.RNG(t.kiRng); ki.abwerben = true; ki._sponsor = t.sponsor; }
+    if (!t.mensch) { ki = Object.create(KI.prototype); Object.assign(ki, STRATEGIEN[t.strategie]); ki.name = t.strategie; ki.profil = t.kiProfil; ki.rng = new FM.RNG(t.kiRng); ki.abwerben = false; ki._sponsor = t.sponsor; }
     return Object.assign({}, t, { ki, kader: B(t.kader), taktiken: t.taktiken.slice(), skills: t.skills.slice(), gesperrt: t.gesperrt.slice(), staerkeName: t.staerke });
   });
   sp.stapel = B(d.stapel); sp.ablage = B(d.ablage); sp.auslage = new Map(d.auslage.map(([i, n]) => [FM.BALLER[i], n]));
-  sp.skill_stapel = d.skill_stapel.slice(); sp.skill_auslage = d.skill_auslage.slice(); sp.taktik_vorrat = Object.assign({}, d.taktik_vorrat);
+  sp.skill_stapel = d.skill_stapel.slice(); sp.skill_auslage = d.skill_auslage.slice(); sp.taktik_vorrat = Object.assign({}, d.taktik_vorrat); sp.fit_vorrat = d.fit_vorrat || 0;
   sp.ergebnisse = d.ergebnisse.map(x => x.slice()); sp.ereignisse = d.ereignisse || [];
   sp.reihenfolge = sp.teams.slice(); sp.auktionen = new Map(); sp.gepasst = new Set(sp.teams.map(t => t.name)); sp.ziel_runde = new Set(); sp.gekauft = new Set(); sp.aktiv = [];
   return sp;

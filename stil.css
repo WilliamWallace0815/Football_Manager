@@ -255,3 +255,15 @@ table.tab{width:100%;border-collapse:collapse;font-size:14px}table.tab th{backgr
 .faecher{display:flex;justify-content:center;padding:18px 0 30px}.faecher>div{width:176px;flex:none;margin:0 -28px;transform-origin:50% 130%}
 .faecher>div:nth-child(1){transform:rotate(-14deg)}.faecher>div:nth-child(2){transform:rotate(-7deg)}.faecher>div:nth-child(4){transform:rotate(7deg)}.faecher>div:nth-child(5){transform:rotate(14deg)}
 @media(max-width:800px){.buehne .wrap{grid-template-columns:minmax(0,1fr)}.faecher>div{width:112px;margin:0 -20px}}
+/* Spielregeln-Fenster (Online-Stand 8) */
+.regeln-hg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+.regeln-hg[hidden]{display:none}
+.regeln-fenster{background:#fff;border-radius:6px;max-width:900px;width:100%;max-height:90vh;display:flex;flex-direction:column;border-top:6px solid var(--blau)}
+.regeln-kopf{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--l0)}
+.regeln-kopf h2{margin:0}.regeln-kopf button.an{background:var(--blau);color:#fff;border-color:var(--blau)}
+.regeln-text{overflow:auto;padding:4px 20px 20px;line-height:1.5;color:var(--dunkel)}
+.regeln-text h1{font-size:24px;color:var(--blau);border-bottom:2px solid var(--blau);padding-bottom:4px;margin-top:26px}.regeln-text h2{font-size:18px;margin-top:18px}.regeln-text h3{font-size:16px}
+.regeln-text table{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px}.regeln-text th,.regeln-text td{border:1px solid var(--l0);padding:5px 7px;text-align:left;vertical-align:top}.regeln-text th{background:var(--blauh)}
+a.knopf{display:inline-flex;align-items:center;font:600 15px "Chakra Petch",Arial,sans-serif;min-height:42px;box-sizing:border-box;padding:7px 15px;border-radius:4px;border:1.5px solid var(--dunkel);background:#fff;color:var(--ink);text-decoration:none}
+a.knopf:hover{background:var(--blauh)}
+header.top a.knopf{background:transparent;color:#fff;border-color:#8a898b;min-height:34px;padding:4px 12px;font-size:14px}header.top a.knopf:hover{background:#4a4a4d}

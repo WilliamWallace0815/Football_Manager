@@ -139,6 +139,7 @@ class Match {
     const rp = rel(s, this.pos);
     if ((this.erstes || rp === 0 || rp === 4) && n !== 1) return false;
     if (z.skill && (n !== 1 || !this.skills_moeglich(s).includes(z.skill))) return false;
+    if (n + (z.skill ? 1 : 0) > 2) return false;   // Version 12: höchstens 2 Karten pro Duell (liegen gelassener Baller zählt mit)
     return true;
   }
   _wert(s, z, r) {
@@ -245,6 +246,7 @@ class Match {
     ev.tor_nach_duell = this.tore.slice(); ev.pos_nach_duell = this.pos;
     ev.taktiken = [];
     if (!toedlich) yield* this._taktikPhase(sieger, pos0, zuege, tor_vorher, weitschuss_tor, ev, abpraller);
+    this._tor_jetzt = false;
     // Version 7: Anstoß nach Tor = nur 1 Baller je Seite; nach Überbrückung (Taktik mit Ziel oder Tödlicher Pass) darf keiner liegen lassen
     this.erstes = this.tore[0] + this.tore[1] > tor_vorher[0] + tor_vorher[1];
     // Version 10: Überbrückung zählt nicht, wenn sie per Gegenpressing aufgehoben wurde
@@ -288,6 +290,7 @@ class Match {
       if (d.effekt === "manndeckung" && (!this.hand_b[s].length || !this.hand_b[1 - s].length)) continue;
       if (d.effekt === "aufnehmen" && !this.bank[s].length) continue;
       if (d.effekt === "zurueck" && !this.letzte[s].length) continue;
+      if (d.effekt === "zurueck" && this._tor_jetzt) continue;   // Version 12: kein Positionen rotieren / Schnell hinter den Ball bei Tor oder Gegentor
       out.push(name);
     }
     return out;
@@ -296,6 +299,7 @@ class Match {
     // Version 10: Zuerst der Sieger, danach darf auch der Verlierer ein Modul spielen
     const verl = 1 - sieger;
     const ctx = { pos0, tor_vorher, weitschuss_tor, ws: [0, 1].map(x => zuege[x].skill === "Weitschuss") };
+    this._tor_jetzt = this.tore[0] + this.tore[1] > tor_vorher[0] + tor_vorher[1];
     let opts = this.taktik_optionen(sieger, true, pos0, weitschuss_tor, abpraller);
     let wahl = opts.length ? yield { art: "taktik", s: sieger, opts, gewonnen: true, ctx } : null;
     if (wahl) { ev.taktik = { s: sieger, name: wahl }; ev.taktiken.push(ev.taktik); yield* this._taktik(sieger, wahl, ctx, ev); }
@@ -360,7 +364,7 @@ function schaetzung(s, m, info) {
   let vals = pool.map(b => b[ro]).sort((a, b) => b - a);
   if (!vals.length) vals = [0];
   let n = info ? info.anzahl : 1;
-  n = Math.max(1, Math.min(n, 3));
+  n = Math.max(1, Math.min(n, 2));
   const sum = a => a.reduce((x, y) => x + y, 0);
   const e = vals.length > n ? sum(vals.slice(1, 1 + n)) * 0.6 + sum(vals.slice(0, n)) * 0.4 : sum(vals.slice(0, n));
   return e + bonus(m.teams[o], ro);
@@ -375,8 +379,7 @@ function optionen(s, m) {
   const kosten = bs => bs.reduce((a, b) => a + feldwert(b) + (b.tw ? 0.7 * b.T : 0), 0);
   let gruppen = hand.map(b => [b]);
   if (!einzeln) {
-    gruppen = gruppen.concat(combos(hand, 2));
-    if (hand.length >= 3) gruppen = gruppen.concat(combos(sortDesc(hand, b => b[r]).slice(0, 4), 3));
+    gruppen = gruppen.concat(combos(hand, 2));   // Version 12: höchstens 2 Karten
   }
   for (const g of gruppen) out.push([{ baller: g }, g.reduce((a, b) => a + b[r], 0) + bon, 0, kosten(g)]);
   if (lb) {
