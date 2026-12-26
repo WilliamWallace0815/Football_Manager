@@ -1,4 +1,4 @@
-/* Fußballmanager – Saison und Geldphase (Regelstand Version 12), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
+/* Fußballmanager – Saison und Geldphase (Regelstand Version 13), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
    Braucht engine.js (FM). Entscheidungen von Menschen laufen über Generatoren wie im Match. */
 (function (root) {
 "use strict";
@@ -7,7 +7,7 @@ const FM = root.FM || (typeof require !== "undefined" ? require("./engine.js") :
 const FMT = root.FMT || { L: de => de, typ: x => x, taktik: x => x, skill: x => x, profil: x => x, beide: fn => { const x = fn(); return { de: x, en: x }; } };
 const L = (de, en) => FMT.L(de, en);
 const R = {
-  EINKOMMEN: 80, AKQUISE: 10, FIT_VORRAT_MAX: 10, LIZENZ_PREIS: [30, 60, 90], SKILL_AUSLAGE: 3, ABWERB_AUFSCHLAG: 20,
+  EINKOMMEN: 80, EINKOMMEN_START: 100, AKQUISE: 10, FIT_VORRAT_MAX: 10, LIZENZ_PREIS: [30, 60, 90], SKILL_AUSLAGE: 3, ABWERB_AUFSCHLAG: 20,
   FITNESS_PAKETE: [[1, 20], [2, 30], [3, 40]], MIN_ERHOEHUNG: 10, KADER_MAX: 14, AMATEURE_MAX: 9, MARKT_FAKTOR: 2,
   MARKT_MAX_RUNDEN_OHNE_GEBOT: 2, SKILL_KOPIEN: 4, TAKTIK_VORRAT: { 2: 2, 3: 2, 4: 4, 5: 4, 6: 4 }, RUNDEN: { 2: 6, 3: 6, 4: 6, 5: 5, 6: 5 },
   MINDESTPREIS: { Amateur: 0, Jungprofi: 10, "Leistungsträger": 20, "Schlüsselspieler": 30, Star: 50 }
@@ -243,7 +243,7 @@ class Saison {
   }
   _skills_auffuellen() { while (this.skill_auslage.length < R.SKILL_AUSLAGE && this.skill_stapel.length) this.skill_auslage.push(this.skill_stapel.pop()); }
   besitzer(b) { return this.teams.find(t => t.kader.includes(b)) || null; }
-  einkommen() { return R.EINKOMMEN; }
+  einkommen() { return this.runde === 1 ? R.EINKOMMEN_START : R.EINKOMMEN; }   // Version 13: Runde 1 100k, danach 80k
 
   *saisonGen() {
     for (let r = this.runde; r < this.plan.length; r++) yield* this.rundeGen(r);

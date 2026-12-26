@@ -1,4 +1,4 @@
-/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 12 */
+/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 13 */
 {
 const FM = self.FM; FM.init(self.DECK);
 const FS = self.FS, T = self.FMT, L = T.L;
@@ -556,8 +556,8 @@ function zeigeSaisonSetup() {
         <p class="mute klein-t">${L("Die Strategie bestimmt, wofür die KI ihr Geld ausgibt. Die Spielstärke gilt im Match.", "The strategy decides what the AI spends its money on. The strength applies in matches.")}</p></section>
     </div></div></div>`;
 }
-const saisonInfo = n => L(`${n} Vereine: ${FS.R.RUNDEN[n]} Runden. ${n === 3 || n === 5 ? "Pro Runde hat ein Verein spielfrei." : ""} Jeder startet mit 9 zufälligen Amateuren. Jeder bekommt pro Runde 80k.`,
-  `${n} clubs: ${FS.R.RUNDEN[n]} rounds. ${n === 3 || n === 5 ? "One club has a bye each round." : ""} Everyone starts with 9 random amateurs. Everyone gets 80k per round.`);
+const saisonInfo = n => L(`${n} Vereine: ${FS.R.RUNDEN[n]} Runden. ${n === 3 || n === 5 ? "Pro Runde hat ein Verein spielfrei." : ""} Jeder startet mit 9 zufälligen Amateuren. Jeder bekommt in Runde 1 100k, danach 80k pro Runde.`,
+  `${n} clubs: ${FS.R.RUNDEN[n]} rounds. ${n === 3 || n === 5 ? "One club has a bye each round." : ""} Everyone starts with 9 random amateurs. Everyone gets 100k in round 1, then 80k per round.`);
 function kiCfgListe(gegner) {
   const strat = STRAT_KEYS.filter(k => k !== "wahl" && k !== "Zufall");
   return gegner.map(x => ({ name: x.name, strategie: x.strategie === "wahl" ? pick(strat) : x.strategie, sponsor: "fix", matchki: STAERKE[x.staerke].cfg, staerkeName: x.staerke }));
@@ -805,7 +805,7 @@ function render() {
   const sprachKnopf = `<button class="klein" data-act="sprache" aria-label="${L("Sprache: Deutsch. Auf Englisch umschalten", "Language: English. Switch to German")}">${T.sprache === "en" ? "🇩🇪 Deutsch" : "🇬🇧 English"}</button>`;
   kopfknoepfe.innerHTML = sprachKnopf + `<button class="klein" data-act="regeln">${L("Regeln", "Rules")}</button>` + (s === "start" ? "" : NET.aktiv() ? NET.kopfHTML() : s === "match" && kontext.modus === "frei" ? knopf("abbrechen", L("Match beenden", "End match")) : knopf("menue", L("Hauptmenü", "Main menu")));
   copyrightZeigen();
-  document.getElementById("untertitel").textContent = L("Regelstand Version 12", "Rules version 12") + " · Online-Stand 9";
+  document.getElementById("untertitel").textContent = L("Regelstand Version 13", "Rules version 13") + " · Online-Stand 10";
   document.title = L("Matchplan – der Fussballmanager", "Matchplan – The Football Manager"); document.getElementById("titel").innerHTML = `Matchplan <span>${L("der Fussballmanager", "The Football Manager")}</span>`;
   const leiste = document.querySelector(".mrechts"), rollte = leiste ? leiste.scrollTop : 0;
   if (s === "start") zeigeStart(); else if (s === "setup") zeigeSetup(); else if (s === "aufst") zeigeAufstellung();
@@ -1033,7 +1033,7 @@ const start = new URLSearchParams(location.search).get("raum");
 if (start) NET.beitretenSeite(start); else render();
 }
 
-// ---------------------------------------------------------------- Spielregeln (Version 12) zum Nachlesen, Deutsch und Englisch
+// ---------------------------------------------------------------- Spielregeln (Version 13) zum Nachlesen, Deutsch und Englisch
 function regelnOffen() { const b = document.getElementById("regelnBox"); return !!(b && !b.hidden); }
 function regelnZeigen(spr) {
   let box = document.getElementById("regelnBox");
