@@ -68,7 +68,7 @@ class Match {
     this.rng = rng; this.teams = teams; this.ki = ki || [null, null];
     this.pos = 2; this.herkunft = "start"; this.tore = [0, 0]; this.sieger_letzt = 0; this.erstes = true;
     this.stapel = [[], []]; this.hand_b = [[], []]; this.hand_s = [[], []]; this.bank = [[], []]; this.letzte = [[], []];
-    this.letzte_liegend = [null, null]; this.letzte_liegend_n = [0, 0]; this.letzte_verloren = [false, false];
+    this.torschuetzen = [[], []]; this.letzte_liegend = [null, null]; this.letzte_liegend_n = [0, 0]; this.letzte_verloren = [false, false];
     this.taktik_genutzt = [[], []]; this.neue_sperren = [[], []];
     this.fit = [teams[0].fitness, teams[1].fitness]; this.erzwungen = {}; this.duelle = 0;
     this.protokoll = [];
@@ -118,7 +118,7 @@ class Match {
     for (const a of ["stapel", "hand_b", "hand_s", "bank", "letzte"]) k[a] = this[a].map(x => x.slice());
     k.letzte_liegend = this.letzte_liegend.slice(); k.letzte_liegend_n = this.letzte_liegend_n.slice();
     k.letzte_verloren = this.letzte_verloren.slice(); k.taktik_genutzt = this.taktik_genutzt.map(x => x.slice());
-    k.neue_sperren = [[], []]; k.fit = this.fit.slice(); k.erzwungen = {};
+    k.neue_sperren = [[], []]; k.fit = this.fit.slice(); k.erzwungen = {}; k.torschuetzen = this.torschuetzen.map(x => x.slice());
     return k;
   }
   determinisieren(s) {
@@ -236,6 +236,10 @@ class Match {
     const tor_vorher = this.tore.slice();
     if (ws_block) this.pos = pos0;      // Weitschuss geblockt: neues Duell im selben Feld
     else this._bewegen(sieger, pos0, weitschuss_tor);
+    if (this.tore[sieger] > tor_vorher[sieger]) {   // Torschütze: Schütze beim Weitschuss, sonst der Baller, der im Strafraum gewinnt
+      const zs = zuege[sieger], tb = weitschuss_tor ? ev.weitschuss.schuetze : ((zs.baller && zs.baller[0]) || zs.liegen);
+      if (tb) { this.torschuetzen[sieger].push(tb.id); ev.torschuetze = tb; }
+    }
     // Version 10: Spekulieren auf Abpraller – Angreifer verliert im Strafraum, Ball bleibt im Strafraum
     const abpraller = !!(zuege[verlierer].skill && SKILLS[zuege[verlierer].skill].abpraller && rel(verlierer, pos0) === 4);
     if (abpraller) { this.pos = pos0; ev.abpraller = { s: verlierer }; }
@@ -546,7 +550,7 @@ function speichern(m) {
     pos: m.pos, herkunft: m.herkunft, abbruch: !!m.abbruch, tore: m.tore, sieger_letzt: m.sieger_letzt, erstes: m.erstes, kein_liegen: !!m.kein_liegen,
     stapel: m.stapel.map(st => st.map(k => k[1].id)), hand_b: m.hand_b.map(ids), hand_s: m.hand_s, bank: m.bank.map(ids),
     letzte: m.letzte.map(ids), letzte_liegend: m.letzte_liegend.map(b => b ? b.id : null), letzte_liegend_n: m.letzte_liegend_n,
-    letzte_verloren: m.letzte_verloren, taktik_genutzt: m.taktik_genutzt, neue_sperren: m.neue_sperren, fit: m.fit, duelle: m.duelle,
+    letzte_verloren: m.letzte_verloren, taktik_genutzt: m.taktik_genutzt, neue_sperren: m.neue_sperren, fit: m.fit, duelle: m.duelle, torschuetzen: m.torschuetzen,
     rngState: m.rng.a
   };
 }
@@ -557,7 +561,7 @@ function laden(d, ki) {
   m.ki = ki || [null, null]; m.rng = new RNG(d.rngState);
   Object.assign(m, { abbruch: !!d.abbruch, pos: d.pos, herkunft: d.herkunft, tore: d.tore.slice(), sieger_letzt: d.sieger_letzt, erstes: d.erstes, kein_liegen: !!d.kein_liegen,
     hand_s: d.hand_s.map(x => x.slice()), letzte_liegend_n: d.letzte_liegend_n.slice(), letzte_verloren: d.letzte_verloren.slice(),
-    taktik_genutzt: d.taktik_genutzt.map(x => x.slice()), neue_sperren: d.neue_sperren.map(x => x.slice()), fit: d.fit.slice(), duelle: d.duelle,
+    taktik_genutzt: d.taktik_genutzt.map(x => x.slice()), neue_sperren: d.neue_sperren.map(x => x.slice()), fit: d.fit.slice(), duelle: d.duelle, torschuetzen: (d.torschuetzen || [[], []]).map(x => x.slice()),
     erzwungen: {}, protokoll: [] });
   m.stapel = d.stapel.map(st => st.map(i => ["B", BALLER[i]]));
   m.hand_b = d.hand_b.map(B); m.bank = d.bank.map(B); m.letzte = d.letzte.map(B);

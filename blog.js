@@ -4,6 +4,23 @@
 self.BLOG = {
   beitraege: [
     {
+      id: "tutorial-und-torschuetzen", datum: "2026-12-26",
+      de: { titel: "Tutorial, Torschützenliste und eine neue Geldphase", text: `
+<p>Neu im Spiel:</p>
+<ul>
+<li><b>Tutorial:</b> Auf der Startseite erklärt es Schritt für Schritt das Match, den Ablauf einer Runde, die Geldphase und alles, was ein Match beeinflusst. Am Ende spielt ihr ein kurzes Übungs-Duell.</li>
+<li><b>Torschützenliste</b> für die laufende Saison, direkt unter der Tabelle.</li>
+<li><b>Geldphase:</b> Der Transfermarkt steht jetzt ganz oben. Jeder Kauf fliegt als Karte zum neuen Verein, und nach jeder Runde gibt es eine Übersicht aller Transfers.</li>
+</ul>` },
+      en: { titel: "Tutorial, top scorers and a new money phase", text: `
+<p>New in the game:</p>
+<ul>
+<li><b>Tutorial:</b> On the start page it explains the match, the flow of a round, the money phase and everything that affects a match, step by step. It ends with a short practice duel.</li>
+<li><b>Top scorers</b> for the current season, right below the table.</li>
+<li><b>Money phase:</b> The transfer market is now at the top. Every purchase flies as a card to its new club, and after each round there is an overview of all transfers.</li>
+</ul>` }
+    },
+    {
       id: "regelstand-12", datum: "2026-12-22",
       de: { titel: "Regelstand 12 ist online", text: `
 <p>Die Online-Version spielt jetzt nach Regelstand 12. Die wichtigsten Änderungen:</p>

@@ -1,4 +1,4 @@
-/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 11 */
+/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 12 */
 {
 const FM = self.FM; FM.init(self.DECK);
 const FS = self.FS, T = self.FMT, L = T.L;
@@ -530,8 +530,8 @@ function zeigeStart() {
         ${osav ? `<p class="mute klein-t">${L("Beim Fortsetzen gilt wieder derselbe Link. Deine Mitspieler öffnen ihn einfach erneut.", "When you resume, the same link works again. Your friends simply open it again.")}</p>` : ""}</section>
       <section class="panel"><h2>${L("Freies Match", "Free match")}</h2><p>${L("Ein einzelner Spieltag gegen die KI. Beide Teams stellst du selbst ein.", "A single matchday against the AI. You set up both teams yourself.")}</p>
         <div class="zeile">${lauf ? `<button data-act="fortsetzen">${L("Offenes Match fortsetzen", "Resume open match")}</button>` : ""}<button data-act="frei">${L("Freies Match einstellen", "Set up a free match")}</button></div></section>
-      <section class="panel"><h2>${L("Regeln und Blog", "Rules and blog")}</h2><p>${L("Die Spielregeln zum Nachlesen, auf Deutsch und Englisch. Im Blog gibt es Neuigkeiten zum Spiel.", "The game rules to read, in German and English. The blog has news about the game.")}</p>
-        <div class="zeile"><button data-act="regeln">${L("Spielregeln", "Game rules")}</button><a class="knopf" href="blog.html">${L("Zum Blog", "Go to the blog")}</a></div></section>
+      <section class="panel"><h2>${L("Tutorial, Regeln und Blog", "Tutorial, rules and blog")}</h2><p>${L("Neu hier? Das Tutorial erklärt Schritt für Schritt das Match, den Ablauf einer Runde und die Geldphase, am Ende spielst du ein Übungs-Duell. Dazu die Spielregeln zum Nachlesen und Neuigkeiten im Blog.", "New here? The tutorial explains the match, the flow of a round and the money phase step by step, and ends with a practice duel. Plus the full rules to read and news in the blog.")}</p>
+        <div class="zeile"><button class="haupt" data-act="tutorial">${L("Tutorial starten", "Start tutorial")}</button><button data-act="regeln">${L("Spielregeln", "Game rules")}</button><a class="knopf" href="blog.html">${L("Zum Blog", "Go to the blog")}</a></div></section>
     </div></div></div>`;
 }
 function kiZeilenHTML(g, pre) {
@@ -650,7 +650,7 @@ function kopfSaison(titel) {
   return `<div class="stadion"><div class="wrap">
     <div class="zeile" style="justify-content:space-between"><div class="score" style="grid-template-columns:auto 1fr;margin:0"><span class="wbox">${wappen(ichT().name)}</span><div><div class="cond" style="font-size:26px;text-transform:uppercase">${esc(titel)}</div><div style="color:#cfcdca">${L("Runde", "Round")} ${Math.max(1, sp.runde)} ${L("von", "of")} ${sp.plan.length}${NET.aktiv() ? " · " + esc(ichT().name) : ""}</div></div></div>
       <div class="tafel" style="font-size:36px">${geld(ichT().geld)}</div></div>
-    ${sp.phase === "geld" ? `<div class="chips" style="margin-top:10px">${ordn.map(t => `<span class="chip" style="background:#fff;color:var(--ink);${t === amZug ? "background:var(--gelb)" : sp.gepasst.has(t.name) ? "opacity:.5" : ""}">${wappen(t.name, "k")}${esc(t.name)} · ${geld(t.geld)}${sp.gepasst.has(t.name) ? " · " + L("Sponsorakquise", "Sponsor acquisition") + (t.akquise ? ` +${geld(t.akquise)}` : "") : ""}</span>`).join("")}</div>` : ""}
+    ${sp.phase === "geld" || ui.seite === "sRunde" ? `<div class="chips" style="margin-top:10px">${ordn.map(t => `<span class="chip" data-team="${esc(t.name)}" style="background:#fff;color:var(--ink);${t === amZug ? "background:var(--gelb)" : (sp.phase === "geld" && sp.gepasst.has(t.name)) ? "opacity:.5" : ""}">${wappen(t.name, "k")}${esc(t.name)} · ${geld(t.geld)} · ${L("Kader", "Squad")} ${t.kader.length}${t === amZug ? " · " + L("am Zug", "to play") : ""}${(sp.phase === "geld" && sp.gepasst.has(t.name)) ? " · " + L("Sponsorakquise", "Sponsor acquisition") + (t.akquise ? ` +${geld(t.akquise)}` : "") : ""}</span>`).join("")}</div>` : ""}
   </div></div>`;
 }
 function ereignisHTML(nurRunde) {
@@ -694,16 +694,16 @@ function aktionenHTML(q) {
     const min = au.preis + 10;
     return info + `<div class="zeile" style="margin-top:4px"><input type="number" id="g_${b.id}" min="${min}" step="10" value="${min}" style="width:100px" aria-label="${L("Gebot für", "Bid for")} ${esc(b.name)}"><button class="klein haupt" data-act="s-gebot" data-art="ueberbieten" data-id="${b.id}">${L("Überbieten", "Outbid")}</button></div>`;
   };
-  const markt = [...sp.auslage.keys()].sort((a, b) => (sp.auktionen.has(b) - sp.auktionen.has(a)) || FS.mindest(b) - FS.mindest(a) || FM.feldwert(b) - FM.feldwert(a)).map(b => `<div>${karteHTML(b)}${marktZeile(b)}</div>`).join("");
+  const markt = [...sp.auslage.keys()].sort((a, b) => (sp.auktionen.has(b) - sp.auktionen.has(a)) || FS.mindest(b) - FS.mindest(a) || FM.feldwert(b) - FM.feldwert(a)).map(b => `<div data-markt="${b.id}" class="${sp.auktionen.has(b) ? "auktion" : ""}">${karteHTML(b)}${marktZeile(b)}</div>`).join("");
   const nTk = 2 * AN.TAKTIK_LIMIT[t.lizenz];
   return `<div class="aufgabe">${L("Du bist am Zug: eine Aktion oder Sponsorakquise", "Your turn: one action or sponsor acquisition")}</div>
     ${q.fehler ? `<div class="fehler">${esc(T.text(q.fehler))}</div>` : ""}
     <div class="zeile" style="margin:6px 0 4px"><button data-act="s-passen">${L("Sponsorakquise", "Sponsor acquisition")}</button><span class="mute klein-t">${L(`Du bist für den Rest der Geldphase raus und bekommst sofort ${geld(FS.R.AKQUISE)}, danach jedes Mal ${geld(FS.R.AKQUISE)}, wenn du an der Reihe wärst, bis alle fertig sind.`, `You are out for the rest of the money phase and get ${geld(FS.R.AKQUISE)} right away, then ${geld(FS.R.AKQUISE)} each time it would be your turn, until everyone is done.`)}</span></div>
+    ${box(L("Transfermarkt", "Transfer market"), `${sp.auslage.size} ${L("Baller", "players")} · ${L("Gebot = 1 Aktion", "bid = 1 action")}`, `<p class="mute klein-t" style="margin-top:0">${L("Nach deinem Gebot geht es reihum weiter: Jeder andere darf in seinem Zug einmal überbieten, das ist dann seine Aktion. Bist du wieder dran, darfst du als Einziger noch einmal überbieten (ohne Aktion), dann ist die Auktion entschieden. Gebotenes Geld ist bis dahin gebunden.", "After your bid, play continues in turn: everyone else may outbid once on their turn, which is then their action. When it is your turn again, you alone may raise once more (no action), then the auction is decided. Money bid stays tied up until then.")}</p><div class="kader markt">${markt || `<span class="mute">${L("leer", "empty")}</span>`}</div>`, "markt" + (sp.auslage.size ? "" : " aus"))}
     ${box(L("Trainerkurs", "Coaching course"), z.lizenz ? L("diese Runde schon gemacht", "already done this round") : t.lizenz < 3 ? `${L("nächste Stufe", "next level")}: ${LIZ(t.lizenz + 1)}` : L("A-Lizenz erreicht", "A licence reached"), liz, z.lizenz || t.lizenz >= 3 ? "aus" : "")}
     ${box(L("Trainerzeit: Skill-Moves", "Training time: skill moves"), `${L("noch", "left:")} ${picks} ${plural(picks, "Auswahl", "Auswahlen", "pick", "picks")}`, `<div class="auslage">${sk || `<span class="mute">${L("leer", "empty")}</span>`}</div>`, "skill" + (picks <= 0 ? " aus" : ""))}
     ${box(L("Trainerzeit: Taktik-Module", "Training time: tactics"), `${L("noch", "left:")} ${picks} ${plural(picks, "Auswahl", "Auswahlen", "pick", "picks")} · ${L("Module", "tactics")} ${t.taktiken.length}/${nTk}, ${L("Einsatz", "use")} ${AN.TAKTIK_LIMIT[t.lizenz]} ${L("pro Match", "per match")}`, tk, picks <= 0 ? "aus" : "")}
-    ${box(L("Fitnesstraining", "Fitness training"), `${L("Vorrat", "Pool")} ${sp.fit_vorrat} · ${L("du hast", "you have")} ${t.fitness} ${plural(t.fitness, "Marker", "Marker", "token", "tokens")}`, `<p class="mute klein-t" style="margin-top:0">${L(`Jede Runde kommen ${sp.n + 1} Marker in den Vorrat (höchstens ${FS.R.FIT_VORRAT_MAX}). Du darfst beliebig oft kaufen, jeder Kauf ist eine Aktion.`, `Each round ${sp.n + 1} tokens are added to the pool (at most ${FS.R.FIT_VORRAT_MAX}). You may buy as often as you like; each purchase is one action.`)}</p><div class="fitwahl">${fit}</div>`, sp.fit_vorrat <= 0 ? "aus" : "")}
-    ${box(L("Transfermarkt", "Transfer market"), `${sp.auslage.size} ${L("Baller", "players")} · ${L("Gebot = 1 Aktion", "bid = 1 action")}`, `<p class="mute klein-t" style="margin-top:0">${L("Nach deinem Gebot geht es reihum weiter: Jeder andere darf in seinem Zug einmal überbieten, das ist dann seine Aktion. Bist du wieder dran, darfst du als Einziger noch einmal überbieten (ohne Aktion), dann ist die Auktion entschieden. Gebotenes Geld ist bis dahin gebunden.", "After your bid, play continues in turn: everyone else may outbid once on their turn, which is then their action. When it is your turn again, you alone may raise once more (no action), then the auction is decided. Money bid stays tied up until then.")}</p><div class="kader markt">${markt || `<span class="mute">${L("leer", "empty")}</span>`}</div>`, "markt" + (sp.auslage.size ? "" : " aus"))}`;
+    ${box(L("Fitnesstraining", "Fitness training"), `${L("Vorrat", "Pool")} ${sp.fit_vorrat} · ${L("du hast", "you have")} ${t.fitness} ${plural(t.fitness, "Marker", "Marker", "token", "tokens")}`, `<p class="mute klein-t" style="margin-top:0">${L(`Jede Runde kommen ${sp.n + 1} Marker in den Vorrat (höchstens ${FS.R.FIT_VORRAT_MAX}). Du darfst beliebig oft kaufen, jeder Kauf ist eine Aktion.`, `Each round ${sp.n + 1} tokens are added to the pool (at most ${FS.R.FIT_VORRAT_MAX}). You may buy as often as you like; each purchase is one action.`)}</p><div class="fitwahl">${fit}</div>`, sp.fit_vorrat <= 0 ? "aus" : "")}`;
 }
 function vereinHTML() {
   const t = ichT(), meinZug = ui.q && ui.q.art === "aktion" && ui.sAntwort;
@@ -748,16 +748,20 @@ function zeigeSaison() {
   }
   if (s === "sGeld" || (s === "sWarten" && sp.phase === "geld")) {
     const q = ui.q;
-    const haupt = s === "sWarten" ? `<div class="aufgabe">${wartenText(ui.w)}</div><p class="mute">${L("Sobald du dran bist, erscheinen hier deine Möglichkeiten.", "Your options appear here as soon as it is your turn.")}</p>${NET.hostWartenHTML(ui.w)}` : q.art === "aktion" ? aktionenHTML(q) : dialogHTML(q);
+    const haupt = s === "sWarten" ? `<div class="aufgabe">${wartenText(ui.w)}</div><p class="mute">${L("Sobald du dran bist, erscheinen hier deine Möglichkeiten.", "Your options appear here as soon as it is your turn.")}</p>${NET.hostWartenHTML(ui.w)}${marktAnsichtHTML()}` : q.art === "aktion" ? aktionenHTML(q) : dialogHTML(q);
+    const alt = marktRects();
     app.innerHTML = kopfSaison(L("Geldphase", "Money phase")) + `<div class="band"><div class="wrap spiel"><section class="panel">${haupt}</section>
       <div style="display:grid;gap:18px">${vereinHTML()}<section class="panel"><h3>${L("Was passiert ist", "What happened")}</h3>${ereignisHTML(true)}</section>
       ${gegnerPanel()}</div></div></div>`;
+    wechselAnimieren(alt);
     gesehen = sp.ereignisse.length;
     return;
   }
   if (s === "sWarten") {
-    app.innerHTML = kopfSaison(L("Spieltag", "Matchday")) + `<div class="band"><div class="wrap spiel"><section class="panel"><div class="aufgabe">${wartenText(ui.w)}</div>${NET.hostWartenHTML(ui.w)}<h3 style="margin-top:14px">${L("Tabelle", "Table")}</h3>${tabelleHTML()}</section>
+    app.innerHTML = kopfSaison(L("Spieltag", "Matchday")) + `<div class="band"><div class="wrap spiel"><section class="panel"><div class="aufgabe">${wartenText(ui.w)}</div>${NET.hostWartenHTML(ui.w)}<h3 style="margin-top:14px">${L("Tabelle", "Table")}</h3>${tabelleHTML()}${torschuetzenHTML()}</section>
       <div style="display:grid;gap:18px">${vereinHTML()}<section class="panel"><h3>${L("Was passiert ist", "What happened")}</h3>${ereignisHTML(true)}</section></div></div></div>`;
+    wechselAnimieren({});
+    gesehen = sp.ereignisse.length;
     return;
   }
   if (s === "sZuschauen") return zeigeZuschauen();
@@ -774,9 +778,11 @@ function zeigeSaison() {
       <section class="panel">${ende ? `<div class="torflash">${meister === ichT() ? L("Du bist Meister!", "You are champion!") : esc(meister.name) + L(" ist Meister", " are champions")}</div>` : ""}
         <h3>${L(`Ergebnisse Runde ${runde}`, `Results round ${runde}`)}</h3>${erg.map(([, h, g, a, b]) => `<div class="begegnung">${mitW(h)}<b>${a}:${b}</b>${mitW(g)}</div>`).join("")}
         ${spielfrei.length ? `<p class="mute klein-t">${L("Spielfrei", "Bye")}: ${esc(spielfrei.map(t => t.name).join(", "))}</p>` : ""}
-        <h3 style="margin-top:18px">${L("Tabelle", "Table")}</h3>${leistenHTML()}${tabelleHTML()}
+        <h3 style="margin-top:18px">${L("Tabelle", "Table")}</h3>${leistenHTML()}${tabelleHTML()}${torschuetzenHTML()}
+        ${ende ? "" : transfersHTML(runde)}
         <div class="zeile" style="margin-top:12px">${knopf}</div></section>
       <div style="display:grid;gap:18px">${vereinHTML()}<section class="panel"><h3>${L(`Runde ${runde} im Überblick`, `Round ${runde} at a glance`)}</h3>${ereignisHTML(true)}</section></div></div></div>`;
+    wechselAnimieren({});
     gesehen = sp.ereignisse.length;
   }
 }
@@ -790,7 +796,7 @@ function zeigeZuschauen() {
   app.innerHTML = `<div class="stadion"><div class="wrap">${scoreHTML(d.namen, d.tore, [L("Heim", "Home"), L("Gast", "Away")])}
     ${brettHTML(d.pos, vt && vt[0] && vt[1] ? vt : null, 0)}<div class="statusleiste"><span>${L("Duell", "Duel")} <b>${d.duelle}</b></span><span>${d.ende ? L("Abpfiff", "Full time") : L("Du schaust zu.", "You are watching.")}</span></div></div></div>
     <div class="band"><div class="wrap spiel"><section class="panel"><h3>${L("Spielverlauf", "Match log")}</h3><div class="log">${d.log.map(l => `<div>${esc(evText(l, d.namen))}</div>`).join("") || `<div class="mute">${L("Noch kein Duell.", "No duel yet.")}</div>`}</div></section>
-    <div style="display:grid;gap:18px">${d.namen.map(n => NET.hostWartenHTML({ wer: n })).join("")}${sp ? `<section class="panel"><h3>${L("Tabelle", "Table")}</h3>${tabelleHTML()}</section>` : ""}</div></div></div>`;
+    <div style="display:grid;gap:18px">${d.namen.map(n => NET.hostWartenHTML({ wer: n })).join("")}${sp ? `<section class="panel"><h3>${L("Tabelle", "Table")}</h3>${tabelleHTML()}${torschuetzenHTML()}</section>` : ""}</div></div></div>`;
 }
 
 function render() {
@@ -798,7 +804,8 @@ function render() {
   const knopf = (act, txt) => `<button class="klein" data-act="${act}">${txt}</button>`;
   const sprachKnopf = `<button class="klein" data-act="sprache" aria-label="${L("Sprache: Deutsch. Auf Englisch umschalten", "Language: English. Switch to German")}">${T.sprache === "en" ? "🇩🇪 Deutsch" : "🇬🇧 English"}</button>`;
   kopfknoepfe.innerHTML = sprachKnopf + `<button class="klein" data-act="regeln">${L("Regeln", "Rules")}</button>` + (s === "start" ? "" : NET.aktiv() ? NET.kopfHTML() : s === "match" && kontext.modus === "frei" ? knopf("abbrechen", L("Match beenden", "End match")) : knopf("menue", L("Hauptmenü", "Main menu")));
-  document.getElementById("untertitel").textContent = L("Regelstand Version 12", "Rules version 12") + " · Online-Stand 8";
+  copyrightZeigen();
+  document.getElementById("untertitel").textContent = L("Regelstand Version 12", "Rules version 12") + " · Online-Stand 9";
   document.title = L("Matchplan – der Fussballmanager", "Matchplan – The Football Manager"); document.getElementById("titel").innerHTML = `Matchplan <span>${L("der Fussballmanager", "The Football Manager")}</span>`;
   const leiste = document.querySelector(".mrechts"), rollte = leiste ? leiste.scrollTop : 0;
   if (s === "start") zeigeStart(); else if (s === "setup") zeigeSetup(); else if (s === "aufst") zeigeAufstellung();
@@ -826,6 +833,7 @@ document.addEventListener("click", e => {
   switch (a) {
     case "sprache": T.setzen(T.sprache === "en" ? "de" : "en"); render(); if (regelnOffen()) regelnZeigen(T.sprache); return;
     case "regeln": return regelnZeigen(T.sprache);
+    case "tutorial": return self.TUTORIAL && TUTORIAL.oeffnen(T.sprache);
     case "regeln-sp": return regelnZeigen(n);
     case "regeln-zu": return regelnZu();
     case "planart": planLang = n === "1"; return render();
@@ -955,6 +963,72 @@ const NET = self.FM_ONLINE({
   render, frageZeigen, sFrage, saisonSchleife, kiAntwort, zeigeZuschauen, app
 });
 
+// ---------------------------------------------------------------- Kopfzeile: Copyright und Kontakt (Adresse wird erst hier zusammengesetzt, gegen Spam-Bots)
+function copyrightZeigen() {
+  const el = document.getElementById("copyright"); if (!el) return;
+  const adr = ["WWallinger", "gmx.at"].join("@");
+  el.innerHTML = `© Wilhelm Wallinger · ${L("Kontakt", "Contact")}: <a href="mailto:${adr}">${adr}</a>`;
+}
+
+// ---------------------------------------------------------------- Torschützenliste (nur laufende Saison)
+function torschuetzenHTML() {
+  const l = Object.entries(sp.torschuetzen || {}).map(([id, e]) => ({ b: B[+id], n: e.n, team: e.team })).filter(x => x.b)
+    .sort((a, b) => b.n - a.n || a.b.nach.localeCompare(b.b.nach)).slice(0, 10);
+  const mein = ichT() && ichT().name;
+  let rang = 0, vorher = null;
+  const zeilen = l.map((x, i) => { if (x.n !== vorher) { rang = i + 1; vorher = x.n; } return `<tr class="${x.team === mein ? "ich" : ""}"><td>${rang}</td><td><b>${esc(x.b.name)}</b><br><small class="mute">${esc(T.typ(x.b.typ))}</small></td><td>${mitW(x.team)}</td><td style="text-align:center"><b>${x.n}</b></td></tr>`; }).join("");
+  return `<h3 style="margin-top:18px">${L("Torschützenliste", "Top scorers")}</h3>${l.length ? `<div class="scroll"><table class="tab torsch"><thead><tr><th>#</th><th>${L("Spieler", "Player")}</th><th>${L("Verein", "Club")}</th><th>${L("Tore", "Goals")}</th></tr></thead><tbody>${zeilen}</tbody></table></div>` : `<p class="mute">${L("Noch keine Tore in dieser Saison.", "No goals yet this season.")}</p>`}`;
+}
+
+// ---------------------------------------------------------------- Transfers: Übersicht der Runde und Wechsel-Animation
+function transfersHTML(runde) {
+  const ev = sp.ereignisse.filter(e => e.runde === runde && e.b !== undefined && B[e.b]);
+  if (!ev.length) return "";
+  return `<h3 style="margin-top:18px">${L("Transfers dieser Runde", "Transfers this round")}</h3><div class="transfers">${ev.map(e => {
+    const b = B[e.b];
+    return e.weg ? `<div class="transfer weg"><span><b>${esc(b.name)}</b> <small class="mute">${esc(T.typ(b.typ))}</small></span><span>${mitW(e.von)} → ${L("aus dem Spiel", "out of the game")}</span></div>`
+      : `<div class="transfer"><span><b>${esc(b.name)}</b> <small class="mute">${esc(T.typ(b.typ))}</small></span><span>→ ${mitW(e.an)}</span><b>${geld(e.preis)}</b></div>`; }).join("")}</div>`;
+}
+function marktAnsichtHTML() {
+  if (!sp || !sp.auslage || !sp.auslage.size) return "";
+  const karten = [...sp.auslage.keys()].sort((a, b) => (sp.auktionen.has(b) - sp.auktionen.has(a)) || FS.mindest(b) - FS.mindest(a) || FM.feldwert(b) - FM.feldwert(a)).map(b => {
+    const au = sp.auktionen.get(b);
+    return `<div data-markt="${b.id}" class="${au ? "auktion" : ""}">${karteHTML(b)}${au ? `<div class="klein-t"><b>${L("Auktion", "Auction")}:</b> ${geld(au.preis)} ${L("von", "from")} ${esc(au.hoechst.name)}</div>` : `<div class="mute klein-t">${L("ab", "from")} ${geld(FS.mindest(b))}</div>`}</div>`;
+  }).join("");
+  return `<div style="margin-top:14px">${box(L("Transfermarkt", "Transfer market"), `${sp.auslage.size} ${L("Baller", "players")}`, `<div class="kader markt">${karten}</div>`, "markt")}</div>`;
+}
+function marktRects() {
+  const r = {};
+  document.querySelectorAll("[data-markt]").forEach(el => { const k = el.querySelector(".karte") || el; r[el.dataset.markt] = k.getBoundingClientRect(); });
+  return r;
+}
+function wechselAnimieren(alt) {
+  if (!sp || gesehen >= sp.ereignisse.length) return;
+  const neu = sp.ereignisse.slice(gesehen).filter(e => e.b !== undefined && e.an && B[e.b]);
+  if (!neu.length) return;
+  const ruhig = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  neu.forEach((e, i) => {
+    const ziel = [...document.querySelectorAll("[data-team]")].find(el => el.dataset.team === e.an);
+    if (!ziel) return;
+    const zr = ziel.getBoundingClientRect();
+    const pulsen = () => { ziel.classList.remove("zugang"); void ziel.offsetWidth; ziel.classList.add("zugang"); setTimeout(() => ziel.classList.remove("zugang"), 1600); };
+    if (ruhig || !document.body.animate) return setTimeout(pulsen, i * 300);
+    const q = alt[e.b] || { left: window.innerWidth / 2 - 80, top: window.innerHeight / 2 - 120, width: 160, height: 240 };
+    const fl = document.createElement("div");
+    fl.className = "wechselflug"; fl.setAttribute("aria-hidden", "true");
+    fl.style.cssText = `left:${q.left}px;top:${q.top}px;width:${q.width}px`;
+    fl.innerHTML = karteHTML(B[e.b]) + `<span class="wechselschild">→ ${esc(e.an)} · ${geld(e.preis)}</span>`;
+    document.body.appendChild(fl);
+    const dx = zr.left + zr.width / 2 - (q.left + q.width / 2), dy = zr.top + zr.height / 2 - (q.top + q.height / 2);
+    const a = fl.animate([
+      { transform: "translate(0,0) scale(1)", opacity: 1 },
+      { transform: "translate(0,-14px) scale(1.06)", opacity: 1, offset: 0.25 },
+      { transform: `translate(${dx}px,${dy}px) scale(0.18)`, opacity: 0.3 }
+    ], { duration: 1300, delay: i * 450, easing: "cubic-bezier(.5,0,.3,1)", fill: "both" });
+    a.onfinish = () => { fl.remove(); pulsen(); };
+  });
+}
+
 const start = new URLSearchParams(location.search).get("raum");
 if (start) NET.beitretenSeite(start); else render();
 }
@@ -979,3 +1053,4 @@ function regelnZeigen(spr) {
 }
 function regelnZu() { const b = document.getElementById("regelnBox"); if (b) b.hidden = true; }
 document.addEventListener("keydown", e => { if (e.key === "Escape" && regelnOffen()) regelnZu(); });
+

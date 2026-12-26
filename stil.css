@@ -267,3 +267,15 @@ table.tab{width:100%;border-collapse:collapse;font-size:14px}table.tab th{backgr
 a.knopf{display:inline-flex;align-items:center;font:600 15px "Chakra Petch",Arial,sans-serif;min-height:42px;box-sizing:border-box;padding:7px 15px;border-radius:4px;border:1.5px solid var(--dunkel);background:#fff;color:var(--ink);text-decoration:none}
 a.knopf:hover{background:var(--blauh)}
 header.top a.knopf{background:transparent;color:#fff;border-color:#8a898b;min-height:34px;padding:4px 12px;font-size:14px}header.top a.knopf:hover{background:#4a4a4d}
+/* Online-Stand 9: Kopfzeile, Geldphase, Torschützen, Transfers */
+header.top p.copy{margin:1px 0 0;color:#a9a7a4;font-size:12px}header.top p.copy a{color:var(--gelb);text-decoration:none}header.top p.copy a:hover{text-decoration:underline}
+.kader.markt>div.auktion{outline:4px solid var(--gelb);outline-offset:5px;border-radius:2px;background:var(--gelbh)}
+.stadion .chip.zugang{animation:zugang 1.5s ease-out}
+@keyframes zugang{0%{box-shadow:0 0 0 0 rgba(255,204,2,.95);transform:scale(1.12)}60%{box-shadow:0 0 0 12px rgba(255,204,2,0);transform:scale(1)}100%{box-shadow:none}}
+.wechselflug{position:fixed;z-index:80;pointer-events:none;transform-origin:center}
+.wechselflug .karte{box-shadow:0 14px 30px rgba(0,0,0,.45)}
+.wechselschild{position:absolute;left:50%;top:-12px;transform:translateX(-50%);white-space:nowrap;background:var(--dunkel);color:var(--gelb);font:600 13px "Chakra Petch",Arial,sans-serif;padding:3px 9px;border-radius:3px}
+.transfers{display:grid;gap:6px}.transfer{display:grid;grid-template-columns:1.4fr 1fr auto;gap:10px;align-items:center;padding:7px 10px;background:var(--blauh);border-left:5px solid var(--blau)}
+.transfer.weg{grid-template-columns:1.4fr 1.6fr;background:var(--l0);border-left-color:var(--l2)}
+table.torsch td:first-child{width:28px}
+@media(prefers-reduced-motion:reduce){.stadion .chip.zugang{animation:none;outline:3px solid var(--gelb)}}

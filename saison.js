@@ -228,10 +228,10 @@ class Saison {
     this.plan = erstelle_spielplan(this.n);
     this.runde = 0; this.ergebnisse = []; this.reihenfolge = this.teams.slice();
     this.auktionen = new Map(); this.gepasst = new Set(); this.ziel_runde = new Set(); this.gekauft = new Set(); this.aktiv = [];
-    this.ereignisse = [];
+    this.ereignisse = []; this.torschuetzen = {};   // Baller-id -> { n: Tore, team: Vereinsname } (nur laufende Saison)
     this._markt_auffuellen();
   }
-  ev(fn, art) { const x = typeof fn === "function" ? FMT.beide(fn) : { de: fn, en: fn }; this.ereignisse.push({ runde: this.runde, txt: x.de, en: x.en, art: art || "info" }); }
+  ev(fn, art, extra) { const x = typeof fn === "function" ? FMT.beide(fn) : { de: fn, en: fn }; this.ereignisse.push(Object.assign({ runde: this.runde, txt: x.de, en: x.en, art: art || "info" }, extra || {})); }
   _markt_auffuellen() {
     while (this.auslage.size < R.MARKT_FAKTOR * this.n) {
       if (!this.stapel.length) {
@@ -309,7 +309,7 @@ class Saison {
     this.auktionen.delete(b);
     const s = au.hoechst;
     s.kader.push(b); this.auslage.delete(b); this.gekauft.add(b.id);
-    this.ev(() => L(`${s.name} kauft ${b.name} (${b.typ}) für ${au.preis}k.`, `${s.name} buys ${b.name} (${FMT.typ(b.typ)}) for ${au.preis}k.`), "kauf");
+    this.ev(() => L(`${s.name} kauft ${b.name} (${b.typ}) für ${au.preis}k.`, `${s.name} buys ${b.name} (${FMT.typ(b.typ)}) for ${au.preis}k.`), "kauf", { b: b.id, an: s.name, preis: au.preis });
   }
   *_menschZug(t, z) {
     let fehler = null;
@@ -455,7 +455,7 @@ class Saison {
   *kuendigen(t, b) {
     t.kader.splice(t.kader.indexOf(b), 1);
     t.gesperrt = t.gesperrt.filter(x => x !== b.id);
-    this.ev(() => L(`${t.name} kündigt ${b.name}. Er ist aus dem Spiel.`, `${t.name} releases ${b.name}. He is out of the game.`), "kauf");   // Version 12: gekündigte Baller kommen weg
+    this.ev(() => L(`${t.name} kündigt ${b.name}. Er ist aus dem Spiel.`, `${t.name} releases ${b.name}. He is out of the game.`), "kauf", { b: b.id, von: t.name, weg: true });   // Version 12: gekündigte Baller kommen weg
   }
 
   // ---------------------------------------------------------------- Spieltag
@@ -470,7 +470,10 @@ class Saison {
     const m = new FM.Match([heim, gast], this.rng, auf, [heim.matchki, gast.matchki]);
     if (mensch >= 0) yield { art: "match", m, ich: mensch, menschen };
     else while (!m.vorbei()) m.duell();
-    for (const [s, t] of [heim, gast].entries()) { t.gesperrt = m.neue_sperren[s]; t.fitness = m.fit[s]; }
+    for (const [s, t] of [heim, gast].entries()) {
+      t.gesperrt = m.neue_sperren[s]; t.fitness = m.fit[s];
+      for (const id of m.torschuetzen[s]) { const e = this.torschuetzen[id] || (this.torschuetzen[id] = { n: 0, team: t.name }); e.n++; e.team = t.name; }
+    }
     const [th, tg] = m.tore;
     for (const [t, f, a] of [[heim, th, tg], [gast, tg, th]]) { t.tore += f; t.gegentore += a; t.punkte += f > a ? 3 : f === a ? 1 : 0; }
     this.ergebnisse.push([this.runde, heim.name, gast.name, th, tg]);
@@ -508,7 +511,7 @@ function speichern(sp) {
       taktiken: t.taktiken, skills: t.skills, fitness: t.fitness, punkte: t.punkte, tore: t.tore, gegentore: t.gegentore,
       gesperrt: t.gesperrt, sponsor: t.sponsor, sponsorGewaehlt: !!t.sponsorGewaehlt, nr: t.nr, akquise: t.akquise || 0, staerke: t.staerkeName || null })),
     stapel: ids(sp.stapel), ablage: ids(sp.ablage), auslage: [...sp.auslage].map(([b, n]) => [b.id, n]),
-    skill_stapel: sp.skill_stapel, skill_auslage: sp.skill_auslage, taktik_vorrat: sp.taktik_vorrat, fit_vorrat: sp.fit_vorrat, ergebnisse: sp.ergebnisse,
+    skill_stapel: sp.skill_stapel, skill_auslage: sp.skill_auslage, taktik_vorrat: sp.taktik_vorrat, fit_vorrat: sp.fit_vorrat, torschuetzen: sp.torschuetzen, ergebnisse: sp.ergebnisse,
     ereignisse: sp.ereignisse.slice(-400)
   };
 }
@@ -522,7 +525,7 @@ function laden(d) {
     return Object.assign({}, t, { ki, kader: B(t.kader), taktiken: t.taktiken.slice(), skills: t.skills.slice(), gesperrt: t.gesperrt.slice(), staerkeName: t.staerke });
   });
   sp.stapel = B(d.stapel); sp.ablage = B(d.ablage); sp.auslage = new Map(d.auslage.map(([i, n]) => [FM.BALLER[i], n]));
-  sp.skill_stapel = d.skill_stapel.slice(); sp.skill_auslage = d.skill_auslage.slice(); sp.taktik_vorrat = Object.assign({}, d.taktik_vorrat); sp.fit_vorrat = d.fit_vorrat || 0;
+  sp.skill_stapel = d.skill_stapel.slice(); sp.skill_auslage = d.skill_auslage.slice(); sp.taktik_vorrat = Object.assign({}, d.taktik_vorrat); sp.fit_vorrat = d.fit_vorrat || 0; sp.torschuetzen = Object.assign({}, d.torschuetzen || {});
   sp.ergebnisse = d.ergebnisse.map(x => x.slice()); sp.ereignisse = d.ereignisse || [];
   sp.reihenfolge = sp.teams.slice(); sp.auktionen = new Map(); sp.gepasst = new Set(sp.teams.map(t => t.name)); sp.ziel_runde = new Set(); sp.gekauft = new Set(); sp.aktiv = [];
   return sp;
