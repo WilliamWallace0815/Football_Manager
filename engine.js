@@ -161,7 +161,7 @@ class Match {
   }
   *duellGen() {
     this.duelle++;
-    const pos0 = this.pos, erster = this.sieger_letzt, zuege = [null, null];
+    const pos0 = this.pos, erster = this.erstes ? this.sieger_letzt : 1 - this.sieger_letzt, zuege = [null, null];   // Version 15: Verlierer des letzten Duells sagt zuerst an
     let info = null;
     const ev = { nr: this.duelle, pos0, erster, rollen: [this.rolle(0), this.rolle(1)] };
     this.aktuell = ev;
@@ -344,6 +344,7 @@ class Match {
       if (ev) ev.zurueck = { s, b };
     } else if (e === "kein_raumverlust") {
       this.pos = ctx.pos0;
+      this.sieger_letzt = s;   // Version 15: wer Gegenpressing spielt, gilt als Sieger des Duells
     } else if (e === "umdrehen") {
       this.tore = ctx.tor_vorher.slice();
       this._bewegen(s, ctx.pos0, false);

@@ -279,3 +279,16 @@ header.top p.copy{margin:1px 0 0;color:#a9a7a4;font-size:12px}header.top p.copy 
 .transfer.weg{grid-template-columns:1.4fr 1.6fr;background:var(--l0);border-left-color:var(--l2)}
 table.torsch td:first-child{width:28px}
 @media(prefers-reduced-motion:reduce){.stadion .chip.zugang{animation:none;outline:3px solid var(--gelb)}}
+
+/* Spielplan im Kopf */
+header.top .planzeile{flex-basis:100%;margin-top:2px}
+header.top .planzeile[hidden]{display:none}
+header.top button.planknopf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;width:100%;text-align:left;background:#2a2a2c;border:1px solid #5a595b;border-left:5px solid var(--gelb);color:#fff;padding:8px 12px;font-size:15px;min-height:0}
+header.top button.planknopf:hover{background:#3d3d40}
+.planknopf .plan-runde{font-weight:700;color:var(--gelb);text-transform:uppercase;letter-spacing:.04em}
+.planknopf .plan-text{flex:1}.planknopf .plan-text b{color:#fff}.planknopf .mute2{color:#bdbbb8;font-size:13px}
+.planknopf .plan-mehr{color:#cfcdca;font-size:13px;white-space:nowrap}
+.plan-fenster{max-width:640px}
+.plan-tab{border-collapse:collapse;width:100%}.plan-tab th{white-space:nowrap;vertical-align:top;padding:8px 12px 8px 0;text-align:left;color:var(--blau)}
+.plan-tab td{padding:6px 0;border-bottom:1px solid var(--l0)}.plan-tab tr.jetzt th{color:var(--dunkel)}.plan-tab tr.jetzt td{background:#fff7d6}
+.plan-spiel{padding:2px 6px}.plan-spiel.mein{background:#eef3fb;border-left:3px solid var(--blau)}.plan-erg{float:right;font-variant-numeric:tabular-nums;font-weight:600}

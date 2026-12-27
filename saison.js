@@ -1,4 +1,4 @@
-/* Fußballmanager – Saison und Geldphase (Regelstand Version 13), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
+/* Fußballmanager – Saison und Geldphase (Regelstand Version 16), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
    Braucht engine.js (FM). Entscheidungen von Menschen laufen über Generatoren wie im Match. */
 (function (root) {
 "use strict";
@@ -8,7 +8,7 @@ const FMT = root.FMT || { L: de => de, typ: x => x, taktik: x => x, skill: x => 
 const L = (de, en) => FMT.L(de, en);
 const R = {
   EINKOMMEN: 80, EINKOMMEN_START: 100, AKQUISE: 10, FIT_VORRAT_MAX: 10, LIZENZ_PREIS: [30, 60, 90], SKILL_AUSLAGE: 3, ABWERB_AUFSCHLAG: 20,
-  FITNESS_PAKETE: [[1, 20], [2, 30], [3, 40]], MIN_ERHOEHUNG: 10, KADER_MAX: 14, AMATEURE_MAX: 9, MARKT_FAKTOR: 2,
+  FITNESS_PAKETE: [[1, 20], [2, 30], [3, 40]], MIN_ERHOEHUNG: 10, KADER_MAX: 12, AMATEURE_MAX: 11, MARKT_FAKTOR: 2,
   MARKT_MAX_RUNDEN_OHNE_GEBOT: 2, SKILL_KOPIEN: 4, TAKTIK_VORRAT: { 2: 2, 3: 2, 4: 4, 5: 4, 6: 4 }, RUNDEN: { 2: 6, 3: 6, 4: 6, 5: 5, 6: 5 },
   MINDESTPREIS: { Amateur: 0, Jungprofi: 10, "Leistungsträger": 20, "Schlüsselspieler": 30, Star: 50 }
 };
@@ -177,8 +177,7 @@ class KI {
     if (!z.lizenz && t.lizenz < 3 && t.geld >= R.LIZENZ_PREIS[t.lizenz]) moeg.push(["lizenz", this.profil]);
     if (sp.picks_erlaubt(t, z) > 0) { const p = this._pick(t, sp, "taktik"); if (p) moeg.push(p); }
     R.FITNESS_PAKETE.forEach(([n, p], i) => { if (t.geld >= p && sp.fit_vorrat >= n && t.fitness < 6) moeg.push(["fitness", i]); });
-    if (t.kader.length < R.KADER_MAX)
-      for (const b of sp.auslage.keys()) if (mindest(b) <= t.geld && !(b.typ === "Amateur" && amateure(t) >= R.AMATEURE_MAX)) moeg.push(["bieten", b, mindest(b)]);
+    for (const b of sp.auslage.keys()) if (mindest(b) <= t.geld && !(b.typ === "Amateur" && amateure(t) >= R.AMATEURE_MAX)) moeg.push(["bieten", b, mindest(b)]);
     if (!moeg.length || this.rng.random() < 0.25) return null;
     return { a: this.rng.choice(moeg) };
   }
@@ -310,6 +309,12 @@ class Saison {
     const s = au.hoechst;
     s.kader.push(b); this.auslage.delete(b); this.gekauft.add(b.id);
     this.ev(() => L(`${s.name} kauft ${b.name} (${b.typ}) für ${au.preis}k.`, `${s.name} buys ${b.name} (${FMT.typ(b.typ)}) for ${au.preis}k.`), "kauf", { b: b.id, an: s.name, preis: au.preis });
+    // Version 16: Kader voll -> sofort einen Baller kündigen (Mensch wählt, KI kündigt den schwächsten)
+    while (s.kader.length > R.KADER_MAX) {
+      let w = s.mensch ? yield { art: "voll", t: s, b } : null;
+      if (!w || !s.kader.includes(w)) { const st = staerke(s.kader); w = argmin(s.kader, x => st - staerke(s.kader.filter(y => y !== x))); }
+      yield* this.kuendigen(s, w);
+    }
   }
   *_menschZug(t, z) {
     let fehler = null;
@@ -332,7 +337,7 @@ class Saison {
   picks_erlaubt(t, z) { return this.auswahlen() - z.picks; }
   platz_fuer(t, b) {
     const f = this.auktionen ? this.fuehrungen(t).filter(x => x !== b) : [];
-    if (t.kader.length + f.length >= R.KADER_MAX) return false;
+    // Version 16: Bieten geht auch mit vollem Kader; wer gewinnt, kündigt danach sofort (siehe _auktion_entscheiden)
     if (b.typ === "Amateur" && amateure(t) + f.filter(x => x.typ === "Amateur").length >= R.AMATEURE_MAX) return false;
     return true;
   }

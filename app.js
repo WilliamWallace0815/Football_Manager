@@ -1,4 +1,4 @@
-/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 13 */
+/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 16 */
 {
 const FM = self.FM; FM.init(self.DECK);
 const FS = self.FS, T = self.FMT, L = T.L;
@@ -16,9 +16,9 @@ const STAERKE = {
 const ALT_STAERKE = { "Einfach (Faustregel)": "einfach", "Stark (rechnet voraus)": "stark", "Sehr stark (rechnet gründlicher)": "sehr" };
 const staerkeTxt = x => { const k = STAERKE[x] ? x : ALT_STAERKE[x]; return k ? STAERKE[k].name() : (x || ""); };
 const PRESETS = {
-  start: { name: () => L("Saisonstart", "Start of season"), typ: { Amateur: 9 }, lizenz: 0, nTk: 0, nSk: 1, fit: 0 },
+  start: { name: () => L("Saisonstart", "Start of season"), typ: { Amateur: 11 }, lizenz: 0, nTk: 0, nSk: 1, fit: 0 },
   mitte: { name: () => L("Saisonmitte", "Mid-season"), typ: { Amateur: 6, Jungprofi: 2, "Leistungsträger": 3, "Schlüsselspieler": 1 }, lizenz: 1, nTk: 2, nSk: 2, fit: 2 },
-  ende: { name: () => L("Saisonende", "End of season"), typ: { Amateur: 4, Jungprofi: 1, "Leistungsträger": 4, "Schlüsselspieler": 3, Star: 2 }, lizenz: 2, nTk: 4, nSk: 3, fit: 3 }
+  ende: { name: () => L("Saisonende", "End of season"), typ: { Amateur: 2, Jungprofi: 1, "Leistungsträger": 4, "Schlüsselspieler": 3, Star: 2 }, lizenz: 2, nTk: 4, nSk: 3, fit: 3 }
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -556,8 +556,8 @@ function zeigeSaisonSetup() {
         <p class="mute klein-t">${L("Die Strategie bestimmt, wofür die KI ihr Geld ausgibt. Die Spielstärke gilt im Match.", "The strategy decides what the AI spends its money on. The strength applies in matches.")}</p></section>
     </div></div></div>`;
 }
-const saisonInfo = n => L(`${n} Vereine: ${FS.R.RUNDEN[n]} Runden. ${n === 3 || n === 5 ? "Pro Runde hat ein Verein spielfrei." : ""} Jeder startet mit 9 zufälligen Amateuren. Jeder bekommt in Runde 1 100k, danach 80k pro Runde.`,
-  `${n} clubs: ${FS.R.RUNDEN[n]} rounds. ${n === 3 || n === 5 ? "One club has a bye each round." : ""} Everyone starts with 9 random amateurs. Everyone gets 100k in round 1, then 80k per round.`);
+const saisonInfo = n => L(`${n} Vereine: ${FS.R.RUNDEN[n]} Runden. ${n === 3 || n === 5 ? "Pro Runde hat ein Verein spielfrei." : ""} Jeder startet mit 11 zufälligen Amateuren. Jeder bekommt in Runde 1 100k, danach 80k pro Runde.`,
+  `${n} clubs: ${FS.R.RUNDEN[n]} rounds. ${n === 3 || n === 5 ? "One club has a bye each round." : ""} Everyone starts with 11 random amateurs. Everyone gets 100k in round 1, then 80k per round.`);
 function kiCfgListe(gegner) {
   const strat = STRAT_KEYS.filter(k => k !== "wahl" && k !== "Zufall");
   return gegner.map(x => ({ name: x.name, strategie: x.strategie === "wahl" ? pick(strat) : x.strategie, sponsor: "fix", matchki: STAERKE[x.staerke].cfg, staerkeName: x.staerke }));
@@ -582,7 +582,7 @@ function saisonFortsetzen() {
 function frageZeigen(q, fertig) {
   const alt = ui.seite;
   if (q.art === "sponsor") ui = { seite: "sSponsor", q, sAntwort: fertig };
-  else if (q.art === "aktion" || q.art === "sofort" || q.art === "matchen") ui = { seite: "sGeld", q, sAntwort: fertig, kFrage: ui.kFrage };
+  else if (q.art === "aktion" || q.art === "sofort" || q.art === "matchen" || q.art === "voll") ui = { seite: "sGeld", q, sAntwort: fertig, kFrage: ui.kFrage };
   else if (q.art === "aufstellung") {
     aufstKtx = { kader: q.t.kader.filter(b => !q.t.gesperrt.includes(b.id)), gesperrt: q.t.kader.filter(b => q.t.gesperrt.includes(b.id)), gegner: q.gegner, heim: q.heim };
     aufst = FM.kiAufstellung(aufstKtx.kader).map(b => b.id);
@@ -659,6 +659,9 @@ function ereignisHTML(nurRunde) {
 }
 function dialogHTML(q) {
   const t = ichT();
+  if (q.art === "voll") return `<section class="panel" style="border:0;padding:0"><div class="aufgabe">${L(`Kader voll: Du hast ${esc(q.b.name)} gekauft`, `Squad full: you bought ${esc(q.b.name)}`)}</div>
+    <p>${L(`Dein Kader hat jetzt ${q.t.kader.length} Baller, erlaubt sind ${FS.R.KADER_MAX}. Wähle einen Baller, den du kündigst. Er ist dann aus dem Spiel. Das kostet keine Aktion.`, `Your squad now has ${q.t.kader.length} players, the limit is ${FS.R.KADER_MAX}. Choose a player to release. He leaves the game. This costs no action.`)}</p>
+    <div class="zeile" style="flex-wrap:wrap;gap:6px">${q.t.kader.map(b => `<button class="klein" data-act="s-voll" data-id="${b.id}">${esc(b.name)} <span class="mute">${esc(T.typ(b.typ))} · ${b.V + b.M + b.A + b.S}</span></button>`).join("")}</div></section>`;
   if (q.art === "matchen") return `<section class="panel" style="border:0;padding:0"><div class="aufgabe">${L(`${esc(q.bieter.name)} will ${esc(q.b.name)} abwerben`, `${esc(q.bieter.name)} wants to poach ${esc(q.b.name)}`)}</div>
     <div style="width:190px;margin:12px 0">${karteHTML(q.b)}</div><p>${L(`Angebot: <b>${geld(q.preis)}</b> (Marktwert ${geld(FS.mindest(q.b))}). Matchst du, zahlst du die Differenz von ${geld(q.diff)} an die Bank, ${esc(q.bieter.name)} zahlt ebenfalls ${geld(q.diff)}, und der Baller bleibt bei dir. Sonst bekommst du ${geld(q.preis)} und er wechselt.`,
       `Offer: <b>${geld(q.preis)}</b> (market value ${geld(FS.mindest(q.b))}). If you match, you pay the difference of ${geld(q.diff)} to the bank, ${esc(q.bieter.name)} also pays ${geld(q.diff)}, and the player stays with you. Otherwise you receive ${geld(q.preis)} and he moves.`)}</p>
@@ -728,6 +731,7 @@ function wartenText(w) {
     case "aktion": return L(`${wer} ist am Zug.`, `${wer} is taking a turn.`);
     case "sofort": return L(`${wer} entscheidet über ein Gebot.`, `${wer} is deciding on a bid.`);
     case "matchen": return L(`${wer} entscheidet, ob gematcht wird.`, `${wer} is deciding whether to match.`);
+    case "voll": return L(`${wer} wählt, wen er kündigt.`, `${wer} is choosing whom to release.`);
     case "aufstellung": return L(`${wer} stellt die Aufstellung auf.`, `${wer} is picking the line-up.`);
     case "sponsor": return L(`${wer} wählt den Sponsor.`, `${wer} is choosing a sponsor.`);
     case "rundenende": return L(`Warte auf: ${wer}`, `Waiting for: ${wer}`);
@@ -805,7 +809,8 @@ function render() {
   const sprachKnopf = `<button class="klein" data-act="sprache" aria-label="${L("Sprache: Deutsch. Auf Englisch umschalten", "Language: English. Switch to German")}">${T.sprache === "en" ? "🇩🇪 Deutsch" : "🇬🇧 English"}</button>`;
   kopfknoepfe.innerHTML = sprachKnopf + `<button class="klein" data-act="regeln">${L("Regeln", "Rules")}</button>` + (s === "start" ? "" : NET.aktiv() ? NET.kopfHTML() : s === "match" && kontext.modus === "frei" ? knopf("abbrechen", L("Match beenden", "End match")) : knopf("menue", L("Hauptmenü", "Main menu")));
   copyrightZeigen();
-  document.getElementById("untertitel").textContent = L("Regelstand Version 13", "Rules version 13") + " · Online-Stand 10";
+  planzeileZeigen(s);
+  document.getElementById("untertitel").textContent = L("Regelstand Version 16", "Rules version 16") + " · Online-Stand 13";
   document.title = L("Matchplan – der Fussballmanager", "Matchplan – The Football Manager"); document.getElementById("titel").innerHTML = `Matchplan <span>${L("der Fussballmanager", "The Football Manager")}</span>`;
   const leiste = document.querySelector(".mrechts"), rollte = leiste ? leiste.scrollTop : 0;
   if (s === "start") zeigeStart(); else if (s === "setup") zeigeSetup(); else if (s === "aufst") zeigeAufstellung();
@@ -833,6 +838,7 @@ document.addEventListener("click", e => {
   switch (a) {
     case "sprache": T.setzen(T.sprache === "en" ? "de" : "en"); render(); if (regelnOffen()) regelnZeigen(T.sprache); return;
     case "regeln": return regelnZeigen(T.sprache);
+    case "spielplan": return spielplanZeigen();
     case "tutorial": return self.TUTORIAL && TUTORIAL.oeffnen(T.sprache);
     case "regeln-sp": return regelnZeigen(n);
     case "regeln-zu": return regelnZu();
@@ -927,6 +933,7 @@ document.addEventListener("click", e => {
     }
     case "s-kfrage": ui.kFrage = id; return render();
     case "s-kuendigen": ui.kFrage = null; return antw({ kuendigen: B[id] });
+    case "s-voll": return antw(B[id]);
     case "s-matchen": return antw(n === "1");
     case "s-sofort": { const v = Math.round(+document.getElementById("sofort").value); return antw(v >= 0 ? v : null); }
     case "s-sofort-nein": return antw(null);
@@ -1029,11 +1036,58 @@ function wechselAnimieren(alt) {
   });
 }
 
+// ---------------------------------------------------------------- Spielplan im Kopf: nächstes Match oder spielfrei, Klick öffnet den ganzen Spielplan
+function planInfo() {
+  if (!sp || !sp.plan || !sp.teams) return null;
+  const me = ichT(), mi = me ? sp.teams.indexOf(me) : -1, N = sp.plan.length;
+  const gespielt = (r, h, g) => sp.ergebnisse.find(e => e[0] === r + 1 && e[1] === sp.teams[h].name && e[2] === sp.teams[g].name);
+  let naechstes = null;
+  if (mi >= 0) for (let r = Math.max(0, sp.runde - 1); r < N && !naechstes; r++) {
+    const p = sp.plan[r].find(([h, g]) => h === mi || g === mi);
+    if (!p) naechstes = { r, frei: true };
+    else if (!gespielt(r, p[0], p[1])) naechstes = { r, h: p[0], g: p[1] };
+  }
+  return { me, mi, N, runde: Math.max(1, sp.runde), naechstes, gespielt };
+}
+function planzeileZeigen(s) {
+  const el = document.getElementById("planzeile"); if (!el) return;
+  const pi = (s !== "start" && s !== "setup" && s !== "aufst" && !(s === "match" && kontext.modus === "frei")) ? planInfo() : null;
+  if (!pi) { el.hidden = true; el.innerHTML = ""; return; }
+  const n = pi.naechstes, name = i => esc(sp.teams[i].name);
+  let txt;
+  if (sp.fertig || !n) txt = L("Saison beendet", "Season finished");
+  else if (n.frei) txt = `${L(`Runde ${n.r + 1}`, `Round ${n.r + 1}`)}: <b>${L("Du hast spielfrei", "You have a bye")}</b>`;
+  else txt = `${L(`Runde ${n.r + 1}`, `Round ${n.r + 1}`)}: <b>${name(n.h)}</b> <span class="mute2">${L("(Heim)", "(home)")}</span> ${L("gegen", "vs")} <b>${name(n.g)}</b>${n.h === pi.mi ? ` · ${L("du spielst zu Hause", "you play at home")}` : ` · ${L("du spielst auswärts", "you play away")}`}`;
+  el.innerHTML = `<button class="planknopf" data-act="spielplan" aria-label="${L("Ganzen Spielplan zeigen", "Show the full fixture list")}">
+    <span class="plan-runde">${L(`Runde ${pi.runde}/${pi.N}`, `Round ${pi.runde}/${pi.N}`)}</span><span class="plan-text">${pi.mi >= 0 ? `${L("Nächstes Match", "Next match")} · ${txt}` : ""}</span><span class="plan-mehr">${L("Spielplan ▾", "Fixtures ▾")}</span></button>`;
+  el.hidden = false;
+}
+function spielplanZeigen() {
+  const pi = planInfo(); if (!pi) return;
+  let box = document.getElementById("planBox");
+  if (!box) {
+    box = document.createElement("div"); box.id = "planBox"; box.className = "regeln-hg";
+    box.addEventListener("click", e => { if (e.target === box || e.target.closest("[data-act=plan-zu]")) box.hidden = true; });
+    document.body.appendChild(box);
+  }
+  const name = i => (i === pi.mi ? `<b>${esc(sp.teams[i].name)}</b>` : esc(sp.teams[i].name));
+  const zeilen = sp.plan.map((paare, r) => {
+    const frei = sp.teams.map((_, i) => i).filter(i => !paare.some(p => p.includes(i)));
+    const spiele = paare.map(([h, g]) => { const e = pi.gespielt(r, h, g); return `<div class="plan-spiel${h === pi.mi || g === pi.mi ? " mein" : ""}">${name(h)} – ${name(g)} <span class="plan-erg">${e ? `${e[3]}:${e[4]}` : "–:–"}</span></div>`; }).join("");
+    const fr = frei.length ? `<div class="plan-spiel${frei.includes(pi.mi) ? " mein" : ""}">${L("Spielfrei", "Bye")}: ${frei.map(name).join(", ")}</div>` : "";
+    return `<tr class="${r + 1 === pi.runde && !sp.fertig ? "jetzt" : ""}"><th>${L("Runde", "Round")} ${r + 1}</th><td>${spiele}${fr}</td></tr>`;
+  }).join("");
+  box.innerHTML = `<div class="regeln-fenster plan-fenster" role="dialog" aria-modal="true" aria-labelledby="planTitel">
+    <div class="regeln-kopf"><h2 id="planTitel">${L("Spielplan", "Fixtures")}</h2><button class="klein" data-act="plan-zu" aria-label="${L("Schließen", "Close")}">✕</button></div>
+    <div class="regeln-text"><table class="plan-tab"><tbody>${zeilen}</tbody></table><p class="mute">${L("Heim steht jeweils zuerst.", "The home team is listed first.")}</p></div></div>`;
+  box.hidden = false; box.querySelector("[data-act=plan-zu]").focus();
+}
+document.addEventListener("keydown", e => { const b = document.getElementById("planBox"); if (e.key === "Escape" && b && !b.hidden) b.hidden = true; });
 const start = new URLSearchParams(location.search).get("raum");
 if (start) NET.beitretenSeite(start); else render();
 }
 
-// ---------------------------------------------------------------- Spielregeln (Version 13) zum Nachlesen, Deutsch und Englisch
+// ---------------------------------------------------------------- Spielregeln (Version 16) zum Nachlesen, Deutsch und Englisch
 function regelnOffen() { const b = document.getElementById("regelnBox"); return !!(b && !b.hidden); }
 function regelnZeigen(spr) {
   let box = document.getElementById("regelnBox");

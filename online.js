@@ -239,6 +239,7 @@ function pruefeSaison(q) {
       if (!Array.isArray(a) || !a.length || a.length > FM.AN.HAND_MAX_BALLER || a.some(b => !erlaubt.includes(b)) || new Set(a).size !== a.length) return FM.kiAufstellung(erlaubt);
     }
     if (q.art === "sofort" && a !== null && typeof a !== "number") return null;
+    if (q.art === "voll" && !(a && q.t.kader.includes(a))) return null;
     if (q.art === "aktion" && a !== null && !Array.isArray(a) && !(a && a.kuendigen && q.t.kader.includes(a.kuendigen))) return null;
     return a;
   };
