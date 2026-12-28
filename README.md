@@ -1,4 +1,4 @@
-# Matchplan – der Fussballmanager, Online-Version (Regelstand Version 17, Online-Stand 14)
+# Matchplan – der Fussballmanager, Online-Version (Regelstand Version 17, Online-Stand 15)
 
 Browser-Version des Brettspiels: Saison gegen KI-Vereine, freies Match und **Online-Saison mit Freunden**.
 Oberfläche auf Deutsch oder Englisch (Knopf oben rechts). Die Spielregeln (Version 17) lassen sich über „Regeln“
