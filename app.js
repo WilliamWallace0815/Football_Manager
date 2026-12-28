@@ -1,4 +1,4 @@
-/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 16 */
+/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 17 */
 {
 const FM = self.FM; FM.init(self.DECK);
 const FS = self.FS, T = self.FMT, L = T.L;
@@ -810,7 +810,7 @@ function render() {
   kopfknoepfe.innerHTML = sprachKnopf + `<button class="klein" data-act="regeln">${L("Regeln", "Rules")}</button>` + (s === "start" ? "" : NET.aktiv() ? NET.kopfHTML() : s === "match" && kontext.modus === "frei" ? knopf("abbrechen", L("Match beenden", "End match")) : knopf("menue", L("Hauptmenü", "Main menu")));
   copyrightZeigen();
   planzeileZeigen(s);
-  document.getElementById("untertitel").textContent = L("Regelstand Version 16", "Rules version 16") + " · Online-Stand 13";
+  document.getElementById("untertitel").textContent = L("Regelstand Version 17", "Rules version 17") + " · Online-Stand 14";
   document.title = L("Matchplan – der Fussballmanager", "Matchplan – The Football Manager"); document.getElementById("titel").innerHTML = `Matchplan <span>${L("der Fussballmanager", "The Football Manager")}</span>`;
   const leiste = document.querySelector(".mrechts"), rollte = leiste ? leiste.scrollTop : 0;
   if (s === "start") zeigeStart(); else if (s === "setup") zeigeSetup(); else if (s === "aufst") zeigeAufstellung();
@@ -1087,7 +1087,7 @@ const start = new URLSearchParams(location.search).get("raum");
 if (start) NET.beitretenSeite(start); else render();
 }
 
-// ---------------------------------------------------------------- Spielregeln (Version 16) zum Nachlesen, Deutsch und Englisch
+// ---------------------------------------------------------------- Spielregeln (Version 17) zum Nachlesen, Deutsch und Englisch
 function regelnOffen() { const b = document.getElementById("regelnBox"); return !!(b && !b.hidden); }
 function regelnZeigen(spr) {
   let box = document.getElementById("regelnBox");

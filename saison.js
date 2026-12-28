@@ -1,4 +1,4 @@
-/* Fußballmanager – Saison und Geldphase (Regelstand Version 16), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
+/* Fußballmanager – Saison und Geldphase (Regelstand Version 17), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
    Braucht engine.js (FM). Entscheidungen von Menschen laufen über Generatoren wie im Match. */
 (function (root) {
 "use strict";
