@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matchplan – Rechtliches</title>
+<meta name="theme-color" content="#343436">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="schrift.css?v=16">
+<link rel="stylesheet" href="stil.css?v=16">
+<style>
+.recht h2{margin:22px 0 6px}.recht h2:first-child{margin-top:0}.recht p,.recht li{line-height:1.55}.recht ul{padding-left:20px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div><h1 id="titel">Matchplan</h1><p id="untertitel"></p><p id="copyright" class="copy"></p></div>
+  <div class="zeile" id="kopfknoepfe"></div>
+</div></header>
+<div id="testhinweis" class="testhinweis"></div>
+<main id="recht"><div class="band"><div class="wrap">Lädt … / Loading …</div></div></main>
+<script src="sprache.js?v=16"></script>
+<script>
+(function () {
+  const T = self.FMT;
+  const adr = ["WWallinger", "gmx.at"].join("@");
+  const TEXT = {
+    de: {
+      titel: "Rechtliches", zurueck: "Zum Spiel",
+      html: `
+<h2>Testversion</h2>
+<p>Dies ist eine nicht öffentliche Testversion von „Matchplan – der Fussballmanager“. Sie ist nur für eingeladene Testerinnen und Tester bestimmt. Bitte gib den Link und die Inhalte nicht weiter. Die Testversion wird ohne Gewähr bereitgestellt; Regeln, Werte und Funktionen können sich jederzeit ändern.</p>
+<h2>Urheberrecht</h2>
+<p>© 2026 Wilhelm Wallinger. Alle Rechte vorbehalten.</p>
+<p>Das gilt insbesondere für die Spielregeln und deren Texte, die Ausgestaltung des Spiels, die Grafik, die Karten und die Porträts. Vervielfältigung, Verbreitung, öffentliche Zugänglichmachung, Bearbeitung und jede kommerzielle Nutzung, auch in Teilen, sind nur mit vorheriger schriftlicher Zustimmung des Rechteinhabers erlaubt.</p>
+<h2>Fiktive Personen und Vereine</h2>
+<p>Alle Spielerinnen, Spieler und Vereine in diesem Spiel sind frei erfunden. Ähnlichkeiten mit realen Personen, Vereinen oder Marken sind zufällig und nicht beabsichtigt. Die Porträts sind fiktiv und wurden mit Unterstützung von KI erstellt. Das Spiel steht in keiner Verbindung zu Ligen, Vereinen, Verbänden oder Spielern und wird von ihnen weder unterstützt noch genehmigt.</p>
+<h2>Verwendete fremde Software und Schrift</h2>
+<ul>
+<li><b>PeerJS</b> 1.5.5 – © Michelle Bu und Eric Zhang – MIT-Lizenz</li>
+<li><b>MQTT.js</b> 5.18.0 – © MQTT.js contributors, Adam Rudd – MIT-Lizenz</li>
+<li><b>Chakra Petch</b> (Schrift) – © The Chakra Petch Project Authors – SIL Open Font License 1.1</li>
+</ul>
+<p>Die vollständigen Lizenztexte stehen in der Datei <a href="LIZENZEN.txt">LIZENZEN.txt</a>. Diese Lizenzen gelten nur für die genannten Bausteine, nicht für das Spiel selbst.</p>
+<h2>Daten</h2>
+<p>Spielstände und Einstellungen werden nur lokal in deinem Browser gespeichert. Für Online-Spiele wird eine Verbindung zwischen den Browsern aufgebaut. Dafür werden Vermittlungsdienste (PeerJS-Server, öffentliche MQTT-Server) genutzt, an die technisch bedingt deine IP-Adresse übertragen wird. Es werden keine Cookies gesetzt.</p>
+<h2>Kontakt</h2>
+<p>Wilhelm Wallinger · <a href="mailto:${adr}">${adr}</a></p>`
+    },
+    en: {
+      titel: "Legal notice", zurueck: "Back to the game",
+      html: `
+<h2>Test version</h2>
+<p>This is a non-public test version of “Matchplan – The Football Manager”. It is intended only for invited testers. Please do not pass on the link or the content. The test version is provided without any warranty; rules, values and features may change at any time.</p>
+<h2>Copyright</h2>
+<p>© 2026 Wilhelm Wallinger. All rights reserved.</p>
+<p>This applies in particular to the game rules and their texts, the design of the game, the graphics, the cards and the portraits. Copying, distribution, making available to the public, adaptation and any commercial use, in whole or in part, require the prior written consent of the rights holder.</p>
+<h2>Fictional people and clubs</h2>
+<p>All players and clubs in this game are entirely fictional. Any resemblance to real people, clubs or brands is coincidental and not intended. The portraits are fictional and were created with the help of AI. The game is not affiliated with, endorsed or approved by any league, club, association or player.</p>
+<h2>Third-party software and font</h2>
+<ul>
+<li><b>PeerJS</b> 1.5.5 – © Michelle Bu and Eric Zhang – MIT License</li>
+<li><b>MQTT.js</b> 5.18.0 – © MQTT.js contributors, Adam Rudd – MIT License</li>
+<li><b>Chakra Petch</b> (font) – © The Chakra Petch Project Authors – SIL Open Font License 1.1</li>
+</ul>
+<p>The full licence texts are in the file <a href="LIZENZEN.txt">LIZENZEN.txt</a>. These licences apply only to the components listed, not to the game itself.</p>
+<h2>Data</h2>
+<p>Saved games and settings are stored only locally in your browser. For online games a connection is set up between the browsers. This uses relay services (PeerJS server, public MQTT servers), which for technical reasons receive your IP address. No cookies are set.</p>
+<h2>Contact</h2>
+<p>Wilhelm Wallinger · <a href="mailto:${adr}">${adr}</a></p>`
+    }
+  };
+  function zeigen() {
+    const x = TEXT[T.sprache === "en" ? "en" : "de"];
+    document.documentElement.lang = T.sprache;
+    document.title = "Matchplan – " + x.titel;
+    document.getElementById("untertitel").textContent = x.titel;
+    document.getElementById("copyright").innerHTML = `© 2026 Wilhelm Wallinger · ${T.sprache === "en" ? "Contact" : "Kontakt"}: <a href="mailto:${adr}">${adr}</a>`;
+    document.getElementById("testhinweis").innerHTML = T.sprache === "en"
+      ? "<b>Test version</b> · All rights reserved · Please do not share"
+      : "<b>Testversion</b> · Alle Rechte vorbehalten · Weitergabe nicht erlaubt";
+    document.getElementById("kopfknoepfe").innerHTML =
+      `<button class="klein" id="sprache">${T.sprache === "en" ? "🇩🇪 Deutsch" : "🇬🇧 English"}</button><a class="knopf" href="index.html">${x.zurueck}</a>`;
+    document.getElementById("recht").innerHTML = `<div class="band"><div class="wrap"><article class="panel recht">${x.html}</article></div></div>`;
+    document.getElementById("sprache").onclick = () => { T.setzen(T.sprache === "en" ? "de" : "en"); zeigen(); };
+  }
+  zeigen();
+})();
+</script>
+</body>
+</html>

@@ -292,3 +292,7 @@ header.top button.planknopf:hover{background:#3d3d40}
 .plan-tab{border-collapse:collapse;width:100%}.plan-tab th{white-space:nowrap;vertical-align:top;padding:8px 12px 8px 0;text-align:left;color:var(--blau)}
 .plan-tab td{padding:6px 0;border-bottom:1px solid var(--l0)}.plan-tab tr.jetzt th{color:var(--dunkel)}.plan-tab tr.jetzt td{background:#fff7d6}
 .plan-spiel{padding:2px 6px}.plan-spiel.mein{background:#eef3fb;border-left:3px solid var(--blau)}.plan-erg{float:right;font-variant-numeric:tabular-nums;font-weight:600}
+
+/* Testhinweis unter dem Kopf */
+.testhinweis{background:#fff3c4;color:#3a3200;border-bottom:1px solid #e6d27a;padding:6px max(2.4vw,14px);font-size:14px;text-align:center}
+.testhinweis:empty{display:none}.testhinweis a{color:#3a3200;font-weight:600}

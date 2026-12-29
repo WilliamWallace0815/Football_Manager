@@ -1,4 +1,4 @@
-# Matchplan – der Fussballmanager, Online-Version (Regelstand Version 17, Online-Stand 15)
+# Matchplan – der Fussballmanager, Online-Version (Regelstand Version 17, Online-Stand 16)
 
 Browser-Version des Brettspiels: Saison gegen KI-Vereine, freies Match und **Online-Saison mit Freunden**.
 Oberfläche auf Deutsch oder Englisch (Knopf oben rechts). Die Spielregeln (Version 17) lassen sich über „Regeln“
@@ -43,3 +43,7 @@ GitHub Pages ein bezahltes Konto (GitHub Pro). Die veröffentlichte Seite ist f�
 Browser version of the football manager board game: a season against AI clubs, a free match and an **online season with
 friends**. The interface is available in German or English (button at the top right). Host a game, send the invite link,
 and your friends join from their browser without an account. The host's browser runs the game and must stay open.
+
+
+## Rechtliches
+Testversion, © 2026 Wilhelm Wallinger, alle Rechte vorbehalten. Details: rechtliches.html. Lizenzen der fremden Bausteine (PeerJS, MQTT.js, Schrift Chakra Petch): LIZENZEN.txt. Beide Dateien bitte mit hochladen.

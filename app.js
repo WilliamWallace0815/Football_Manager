@@ -810,7 +810,7 @@ function render() {
   kopfknoepfe.innerHTML = sprachKnopf + `<button class="klein" data-act="regeln">${L("Regeln", "Rules")}</button>` + (s === "start" ? "" : NET.aktiv() ? NET.kopfHTML() : s === "match" && kontext.modus === "frei" ? knopf("abbrechen", L("Match beenden", "End match")) : knopf("menue", L("Hauptmenü", "Main menu")));
   copyrightZeigen();
   planzeileZeigen(s);
-  document.getElementById("untertitel").textContent = L("Regelstand Version 17", "Rules version 17") + " · Online-Stand 15";
+  document.getElementById("untertitel").textContent = L("Regelstand Version 17", "Rules version 17") + " · Online-Stand 16";
   document.title = L("Matchplan – der Fussballmanager", "Matchplan – The Football Manager"); document.getElementById("titel").innerHTML = `Matchplan <span>${L("der Fussballmanager", "The Football Manager")}</span>`;
   const leiste = document.querySelector(".mrechts"), rollte = leiste ? leiste.scrollTop : 0;
   if (s === "start") zeigeStart(); else if (s === "setup") zeigeSetup(); else if (s === "aufst") zeigeAufstellung();
@@ -974,7 +974,9 @@ const NET = self.FM_ONLINE({
 function copyrightZeigen() {
   const el = document.getElementById("copyright"); if (!el) return;
   const adr = ["WWallinger", "gmx.at"].join("@");
-  el.innerHTML = `© Wilhelm Wallinger · ${L("Kontakt", "Contact")}: <a href="mailto:${adr}">${adr}</a>`;
+  el.innerHTML = `© 2026 Wilhelm Wallinger · ${L("Kontakt", "Contact")}: <a href="mailto:${adr}">${adr}</a>`;
+  const th = document.getElementById("testhinweis");
+  if (th) th.innerHTML = L(`<b>Testversion</b> · Alle Rechte vorbehalten · Weitergabe nicht erlaubt · <a href="rechtliches.html">Rechtliches</a>`, `<b>Test version</b> · All rights reserved · Please do not share · <a href="rechtliches.html">Legal notice</a>`);
 }
 
 // ---------------------------------------------------------------- Torschützenliste (nur laufende Saison)
