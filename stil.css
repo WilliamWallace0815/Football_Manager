@@ -251,6 +251,7 @@ table.tab{width:100%;border-collapse:collapse;font-size:14px}table.tab th{backgr
 .buehne{background:linear-gradient(90deg,#343436 35%,#34343600),#3f3f40 url(ruecken.png) center/300px;color:#fff;overflow:hidden}
 .buehne .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:center;padding:26px max(2.4vw,14px)}
 .buehne h2{font-size:clamp(28px,3.6vw,48px);text-transform:uppercase;line-height:1.05}.buehne p{font-size:17px;max-width:32em}
+.buehne h2.titel-gross{font-size:clamp(44px,6vw,84px);letter-spacing:.04em;line-height:1;margin:0 0 10px;color:#fff}.buehne p.unterzeile{font-size:clamp(17px,1.6vw,22px);font-weight:700;color:var(--gelb,#f5c400);max-width:22em;margin:0 0 12px}
 .buehne .wbox{background:#fff;padding:5px 7px}
 .faecher{display:flex;justify-content:center;padding:18px 0 30px}.faecher>div{width:176px;flex:none;margin:0 -28px;transform-origin:50% 130%}
 .faecher>div:nth-child(1){transform:rotate(-14deg)}.faecher>div:nth-child(2){transform:rotate(-7deg)}.faecher>div:nth-child(4){transform:rotate(7deg)}.faecher>div:nth-child(5){transform:rotate(14deg)}

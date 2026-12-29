@@ -47,3 +47,5 @@ and your friends join from their browser without an account. The host's browser 
 
 ## Rechtliches
 Testversion, © 2026 Wilhelm Wallinger, alle Rechte vorbehalten. Details: rechtliches.html. Lizenzen der fremden Bausteine (PeerJS, MQTT.js, Schrift Chakra Petch): LIZENZEN.txt. Beide Dateien bitte mit hochladen.
+
+Neu in Stand 18: Anleitung (Knopf „Regeln“) neu gegliedert, mit Inhaltsübersicht: Aufbau, Rundenablauf (Management-Phase und Match), Investitionsmöglichkeiten, Match. Quelle: anleitung/Anleitung_Web_DE.md und _EN.md. Begriffe „Trainingseinheit“ und „Management-Phase“. Startseite: MATCHPLAN groß mit neuem Untertitel. Making-of überarbeitet (8 Fotos).

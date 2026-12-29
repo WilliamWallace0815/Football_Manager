@@ -1,4 +1,4 @@
-/* Fußballmanager – Saison und Geldphase (Regelstand Version 17), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
+/* Fußballmanager – Saison und Management-Phase (Regelstand Version 17), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
    Braucht engine.js (FM). Entscheidungen von Menschen laufen über Generatoren wie im Match. */
 (function (root) {
 "use strict";
@@ -261,7 +261,7 @@ class Saison {
     yield { art: "rundenende", runde: this.runde };
   }
 
-  // ---------------------------------------------------------------- Geldphase
+  // ---------------------------------------------------------------- Management-Phase
   *geldphase() {
     const rs = new Map(this.teams.map(t => [t, { lizenz: false, fitness: false, picks: 0, aktionen: 0 }]));
     this.rs = rs;
@@ -353,7 +353,7 @@ class Saison {
     if (art === "fitness") { if (this.fit_vorrat < R.FITNESS_PAKETE[a[1]][0]) return L(`Im Vorrat sind nur noch ${this.fit_vorrat} Marker.`, `Only ${this.fit_vorrat} tokens left in the pool.`); if (t.geld < R.FITNESS_PAKETE[a[1]][1]) return L("Nicht genug Geld.", "Not enough money."); return ""; }
     if (art === "taktik") {
       const m = a[1];
-      if (this.picks_erlaubt(t, z) <= 0) return L("Keine Trainerzeit mehr in dieser Runde.", "No training time left this round.");
+      if (this.picks_erlaubt(t, z) <= 0) return L("Keine Trainingseinheit mehr in dieser Runde.", "No training session left this round.");
       if (t.taktiken.includes(m)) return L("Dieses Modul hast du schon.", "You already have this tactic.");
       if (t.taktiken.length >= 2 * FM.AN.TAKTIK_LIMIT[t.lizenz]) return L(`Mit deiner Lizenz darfst du höchstens ${2 * FM.AN.TAKTIK_LIMIT[t.lizenz]} Module besitzen.`, `With your licence you may own at most ${2 * FM.AN.TAKTIK_LIMIT[t.lizenz]} tactics.`);
       if (this.taktik_vorrat[m] <= 0) return L("Vorrat leer.", "None left in the supply.");
@@ -361,7 +361,7 @@ class Saison {
       return "";
     }
     if (art === "taktik_abgeben") return t.taktiken.includes(a[1]) ? "" : L("Modul nicht im Besitz.", "You do not own this tactic.");
-    if (art === "skill") { if (this.picks_erlaubt(t, z) <= 0) return L("Keine Trainerzeit mehr in dieser Runde.", "No training time left this round."); if (!this.skill_auslage.includes(a[1])) return L("Nicht in der Auslage.", "Not on display."); return ""; }
+    if (art === "skill") { if (this.picks_erlaubt(t, z) <= 0) return L("Keine Trainingseinheit mehr in dieser Runde.", "No training session left this round."); if (!this.skill_auslage.includes(a[1])) return L("Nicht in der Auslage.", "Not on display."); return ""; }
     if (art === "bieten") {
       const [, b, betrag] = a;
       if (!this.auslage.has(b)) return L("Nicht in der Auslage.", "Not on display.");

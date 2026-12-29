@@ -97,7 +97,7 @@ class Match {
   liegen_kandidaten(s) {
     if (this.fit[s] <= 0 || this.kein_liegen) return [];
     const r = this.rolle(s);
-    return this.letzte[s].filter(b => b[r] - this.abzug(s, b) >= 0);
+    return this.letzte[s].filter(b => b[r] - this.abzug(s, b) > 0);   // Wert nach Abzug muss mindestens 1 sein
   }
   skills_moeglich(s) {
     const r = this.rolle(s), out = [];

@@ -520,9 +520,9 @@ function zeigeStart() {
   // Schaufenster: jeden Tag andere Stars aus dem Deck
   const tag = Math.floor(Date.now() / 864e5), von = (typ, k) => { const l = self.DECK.baller.filter(b => b.typ === typ); return l[(tag * 5 + k * 3) % l.length]; };
   const faecher = [karteHTML(von("Jungprofi", 0)), karteHTML(von("Leistungsträger", 1)), karteHTML(von("Star", 0)), karteHTML(von("Star", 1)), GR.skillkarte(["Zidane-Doppelrolle", "Strafraum-Kobra", "SprintRakete"][tag % 3])];
-  app.innerHTML = `<div class="buehne"><div class="wrap"><div><h2>${L("Kaufen, trainieren,<br>Karten auf den Tisch.", "Buy, train,<br>cards on the table.")}</h2><p>${L("Das Fussballmanager-Brettspiel für 2 bis 6 Vereine, jetzt am Bildschirm.", "The football manager board game for 2 to 6 clubs, now on screen.")}</p><div class="zeile">${GR.VEREINE.map((v, i) => `<span class="wbox" title="${esc(v.name)}">${GR.wappenNr(i)}</span>`).join("")}</div></div><div class="faecher" aria-hidden="true">${faecher.map(k => `<div>${k}</div>`).join("")}</div></div></div><div class="band"><div class="wrap">
+  app.innerHTML = `<div class="buehne"><div class="wrap"><div><h2 class="titel-gross">MATCHPLAN</h2><p class="unterzeile">${L("Transfers, Training, Kraftkammer, Trainerfortbildung – doch die Wahrheit liegt auf dem Platz.", "Transfers, training, weight room, coaching courses – but the truth lies on the pitch.")}</p><p>${L("Das Fussballmanager-Brettspiel für 2 bis 6 Vereine, jetzt am Bildschirm.", "The football manager board game for 2 to 6 clubs, now on screen.")}</p><div class="zeile">${GR.VEREINE.map((v, i) => `<span class="wbox" title="${esc(v.name)}">${GR.wappenNr(i)}</span>`).join("")}</div></div><div class="faecher" aria-hidden="true">${faecher.map(k => `<div>${k}</div>`).join("")}</div></div></div><div class="band"><div class="wrap">
     <section class="startteil"><h2>${L("Spielen", "Play")}</h2><div class="grid3">
-      <section class="panel startbox"><h3>${L("Saison", "Season")}</h3><p>${L("Du führst deinen Verein gegen 1 bis 5 KI-Vereine durch eine ganze Saison: Geldphase mit Transfermarkt, Trainerkurs, Trainerzeit und Fitness, dann der Spieltag. Wer am Ende oben steht, ist Meister.", "Lead your club through a whole season against 1 to 5 AI clubs: money phase with transfer market, coaching course, training time and fitness, then matchday. Whoever finishes top is champion.")}</p>
+      <section class="panel startbox"><h3>${L("Saison", "Season")}</h3><p>${L("Du führst deinen Verein gegen 1 bis 5 KI-Vereine durch eine ganze Saison: Management-Phase mit Transfermarkt, Trainerkurs, Trainingseinheit und Fitness, dann der Spieltag. Wer am Ende oben steht, ist Meister.", "Lead your club through a whole season against 1 to 5 AI clubs: management phase with transfer market, coaching course, training session and fitness, then matchday. Whoever finishes top is champion.")}</p>
         ${sav ? `<p class="mute klein-t">${L("Gespeichert wird nach jeder Runde.", "The game is saved after every round.")}</p>` : ""}
         <div class="zeile">${sav ? `<button class="haupt" data-act="s-fortsetzen">${L("Saison fortsetzen (nach Runde ", "Resume season (after round ")}${sav.state.runde})</button>` : ""}<button class="${sav ? "" : "haupt"}" data-act="s-setup">${L("Neue Saison", "New season")}</button></div></section>
       <section class="panel startbox"><h3>${L("Online mit Freunden", "Online with friends")}</h3><p>${L("Eine Saison mit Mitspielern an anderen Geräten, dazu nach Wunsch KI-Vereine. Du eröffnest das Spiel und schickst den Link, deine Mitspieler brauchen kein Konto. Alle müssen gleichzeitig online sein.", "A season with friends on other devices, plus AI clubs if you like. You host the game and send the link; your friends need no account. Everyone has to be online at the same time.")}</p>
@@ -532,10 +532,10 @@ function zeigeStart() {
         <div class="zeile">${lauf ? `<button class="haupt" data-act="fortsetzen">${L("Offenes Match fortsetzen", "Resume open match")}</button>` : ""}<button class="${lauf ? "" : "haupt"}" data-act="frei">${L("Freies Match einstellen", "Set up a free match")}</button></div></section>
     </div></section>
     <section class="startteil"><h2>${L("Rund ums Spiel", "About the game")}</h2>
-      <section class="panel mobox"><img src="making-of-klein.jpg" width="900" height="467" alt=""><div><h3>The Making of MATCHPLAN</h3><p>${L("Wie aus einer Idee in der Weihnachtspause ein Spiel auf dem Tisch wurde. Die Geschichte vom Konzept zum Prototyp, mit Fotos.", "How an idea during the Christmas break became a game on the table. The story from concept to prototype, with photos.")}</p><a class="knopf" href="making-of.html">${L("Geschichte lesen", "Read the story")}</a></div></section>
+      <section class="panel mobox"><img src="making-of-klein.jpg" width="900" height="467" alt=""><div><h3>The Making of MATCHPLAN</h3><p>${L("Die kurze Story: von der Idee in einer langen Winterwoche zum Prototyp auf dem Tisch, mit Fotos.", "The short story: from an idea in one long winter week to a prototype on the table, with photos.")}</p><a class="knopf" href="making-of.html">${L("Die kurze Story", "The short story")}</a></div></section>
       <div class="grid3">
       <section class="panel startbox"><h3>${L("Regeln", "Rules")}</h3><p>${L("Die kompletten Spielregeln zum Nachlesen.", "The full rules of the game to read.")}</p><div class="zeile"><button data-act="regeln">${L("Spielregeln öffnen", "Open the rules")}</button></div></section>
-      <section class="panel startbox"><h3>Tutorial</h3><p>${L("Neu hier? Schritt für Schritt durch Match, Runde und Geldphase, am Ende spielst du ein Übungs-Duell.", "New here? Step by step through the match, a round and the money phase, ending with a practice duel.")}</p><div class="zeile"><button data-act="tutorial">${L("Tutorial starten", "Start tutorial")}</button></div></section>
+      <section class="panel startbox"><h3>Tutorial</h3><p>${L("Neu hier? Schritt für Schritt durch Match, Runde und Management-Phase, am Ende spielst du ein Übungs-Duell.", "New here? Step by step through the match, a round and the management phase, ending with a practice duel.")}</p><div class="zeile"><button data-act="tutorial">${L("Tutorial starten", "Start tutorial")}</button></div></section>
       <section class="panel startbox"><h3>Blog</h3><p>${L("Neuigkeiten und Änderungen am Spiel.", "News and changes to the game.")}</p><div class="zeile"><a class="knopf" href="blog.html">${L("Zum Blog", "Go to the blog")}</a></div></section>
       </div></section>
     </div></div>`;
@@ -707,11 +707,11 @@ function aktionenHTML(q) {
   const nTk = 2 * AN.TAKTIK_LIMIT[t.lizenz];
   return `<div class="aufgabe">${L("Du bist am Zug: eine Aktion oder Sponsorakquise", "Your turn: one action or sponsor acquisition")}</div>
     ${q.fehler ? `<div class="fehler">${esc(T.text(q.fehler))}</div>` : ""}
-    <div class="zeile" style="margin:6px 0 4px"><button data-act="s-passen">${L("Sponsorakquise", "Sponsor acquisition")}</button><span class="mute klein-t">${L(`Du bist für den Rest der Geldphase raus und bekommst sofort ${geld(FS.R.AKQUISE)}, danach jedes Mal ${geld(FS.R.AKQUISE)}, wenn du an der Reihe wärst, bis alle fertig sind.`, `You are out for the rest of the money phase and get ${geld(FS.R.AKQUISE)} right away, then ${geld(FS.R.AKQUISE)} each time it would be your turn, until everyone is done.`)}</span></div>
+    <div class="zeile" style="margin:6px 0 4px"><button data-act="s-passen">${L("Sponsorakquise", "Sponsor acquisition")}</button><span class="mute klein-t">${L(`Du bist für den Rest der Management-Phase raus und bekommst sofort ${geld(FS.R.AKQUISE)}, danach jedes Mal ${geld(FS.R.AKQUISE)}, wenn du an der Reihe wärst, bis alle fertig sind.`, `You are out for the rest of the management phase and get ${geld(FS.R.AKQUISE)} right away, then ${geld(FS.R.AKQUISE)} each time it would be your turn, until everyone is done.`)}</span></div>
     ${box(L("Transfermarkt", "Transfer market"), `${sp.auslage.size} ${L("Baller", "players")} · ${L("Gebot = 1 Aktion", "bid = 1 action")}`, `<p class="mute klein-t" style="margin-top:0">${L("Nach deinem Gebot geht es reihum weiter: Jeder andere darf in seinem Zug einmal überbieten, das ist dann seine Aktion. Bist du wieder dran, darfst du als Einziger noch einmal überbieten (ohne Aktion), dann ist die Auktion entschieden. Gebotenes Geld ist bis dahin gebunden.", "After your bid, play continues in turn: everyone else may outbid once on their turn, which is then their action. When it is your turn again, you alone may raise once more (no action), then the auction is decided. Money bid stays tied up until then.")}</p><div class="kader markt">${markt || `<span class="mute">${L("leer", "empty")}</span>`}</div>`, "markt" + (sp.auslage.size ? "" : " aus"))}
     ${box(L("Trainerkurs", "Coaching course"), z.lizenz ? L("diese Runde schon gemacht", "already done this round") : t.lizenz < 3 ? `${L("nächste Stufe", "next level")}: ${LIZ(t.lizenz + 1)}` : L("A-Lizenz erreicht", "A licence reached"), liz, z.lizenz || t.lizenz >= 3 ? "aus" : "")}
-    ${box(L("Trainerzeit: Skill-Moves", "Training time: skill moves"), `${L("noch", "left:")} ${picks} ${plural(picks, "Auswahl", "Auswahlen", "pick", "picks")}`, `<div class="auslage">${sk || `<span class="mute">${L("leer", "empty")}</span>`}</div>`, "skill" + (picks <= 0 ? " aus" : ""))}
-    ${box(L("Trainerzeit: Taktik-Module", "Training time: tactics"), `${L("noch", "left:")} ${picks} ${plural(picks, "Auswahl", "Auswahlen", "pick", "picks")} · ${L("Module", "tactics")} ${t.taktiken.length}/${nTk}, ${L("Einsatz", "use")} ${AN.TAKTIK_LIMIT[t.lizenz]} ${L("pro Match", "per match")}`, tk, picks <= 0 ? "aus" : "")}
+    ${box(L("Trainingseinheit: Skill-Moves", "Training session: skill moves"), `${L("noch", "left:")} ${picks} ${plural(picks, "Auswahl", "Auswahlen", "pick", "picks")}`, `<div class="auslage">${sk || `<span class="mute">${L("leer", "empty")}</span>`}</div>`, "skill" + (picks <= 0 ? " aus" : ""))}
+    ${box(L("Trainingseinheit: Taktik-Module", "Training session: tactics"), `${L("noch", "left:")} ${picks} ${plural(picks, "Auswahl", "Auswahlen", "pick", "picks")} · ${L("Module", "tactics")} ${t.taktiken.length}/${nTk}, ${L("Einsatz", "use")} ${AN.TAKTIK_LIMIT[t.lizenz]} ${L("pro Match", "per match")}`, tk, picks <= 0 ? "aus" : "")}
     ${box(L("Fitnesstraining", "Fitness training"), `${L("Vorrat", "Pool")} ${sp.fit_vorrat} · ${L("du hast", "you have")} ${t.fitness} ${plural(t.fitness, "Marker", "Marker", "token", "tokens")}`, `<p class="mute klein-t" style="margin-top:0">${L(`Jede Runde kommen ${sp.n + 1} Marker in den Vorrat (höchstens ${FS.R.FIT_VORRAT_MAX}). Du darfst beliebig oft kaufen, jeder Kauf ist eine Aktion.`, `Each round ${sp.n + 1} tokens are added to the pool (at most ${FS.R.FIT_VORRAT_MAX}). You may buy as often as you like; each purchase is one action.`)}</p><div class="fitwahl">${fit}</div>`, sp.fit_vorrat <= 0 ? "aus" : "")}`;
 }
 function vereinHTML() {
@@ -760,7 +760,7 @@ function zeigeSaison() {
     const q = ui.q;
     const haupt = s === "sWarten" ? `<div class="aufgabe">${wartenText(ui.w)}</div><p class="mute">${L("Sobald du dran bist, erscheinen hier deine Möglichkeiten.", "Your options appear here as soon as it is your turn.")}</p>${NET.hostWartenHTML(ui.w)}${marktAnsichtHTML()}` : q.art === "aktion" ? aktionenHTML(q) : dialogHTML(q);
     const alt = marktRects();
-    app.innerHTML = kopfSaison(L("Geldphase", "Money phase")) + `<div class="band"><div class="wrap spiel"><section class="panel">${haupt}</section>
+    app.innerHTML = kopfSaison(L("Management-Phase", "Management phase")) + `<div class="band"><div class="wrap spiel"><section class="panel">${haupt}</section>
       <div style="display:grid;gap:18px">${vereinHTML()}<section class="panel"><h3>${L("Was passiert ist", "What happened")}</h3>${ereignisHTML(true)}</section>
       ${gegnerPanel()}</div></div></div>`;
     wechselAnimieren(alt);
@@ -816,7 +816,7 @@ function render() {
   kopfknoepfe.innerHTML = sprachKnopf + `<button class="klein" data-act="regeln">${L("Regeln", "Rules")}</button>` + (s === "start" ? "" : NET.aktiv() ? NET.kopfHTML() : s === "match" && kontext.modus === "frei" ? knopf("abbrechen", L("Match beenden", "End match")) : knopf("menue", L("Hauptmenü", "Main menu")));
   copyrightZeigen();
   planzeileZeigen(s);
-  document.getElementById("untertitel").textContent = L("Regelstand Version 17", "Rules version 17") + " · Online-Stand 17";
+  document.getElementById("untertitel").textContent = L("Regelstand Version 17", "Rules version 17") + " · Online-Stand 18";
   document.title = L("Matchplan – der Fussballmanager", "Matchplan – The Football Manager"); document.getElementById("titel").innerHTML = `Matchplan <span>${L("der Fussballmanager", "The Football Manager")}</span>`;
   const leiste = document.querySelector(".mrechts"), rollte = leiste ? leiste.scrollTop : 0;
   if (s === "start") zeigeStart(); else if (s === "setup") zeigeSetup(); else if (s === "aufst") zeigeAufstellung();
@@ -1101,12 +1101,16 @@ function regelnZeigen(spr) {
   let box = document.getElementById("regelnBox");
   if (!box) {
     box = document.createElement("div"); box.id = "regelnBox"; box.className = "regeln-hg";
-    box.addEventListener("click", e => { if (e.target === box) regelnZu(); });
+    box.addEventListener("click", e => {
+      if (e.target === box) return regelnZu();
+      const a = e.target.closest && e.target.closest("a[href^='#']");
+      if (a) { e.preventDefault(); const z = box.querySelector(".regeln-text [id='" + decodeURIComponent(a.getAttribute("href").slice(1)) + "']"); if (z) z.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    });
     document.body.appendChild(box);
   }
   const en = spr === "en";
   box.innerHTML = `<div class="regeln-fenster" role="dialog" aria-modal="true" aria-labelledby="regelnTitel">
-    <div class="regeln-kopf"><h2 id="regelnTitel">${en ? "Game rules" : "Spielregeln"}</h2><span class="zeile">
+    <div class="regeln-kopf"><h2 id="regelnTitel">${en ? "Rules" : "Anleitung"}</h2><span class="zeile">
       <button class="klein ${en ? "" : "an"}" data-act="regeln-sp" data-n="de">Deutsch</button><button class="klein ${en ? "an" : ""}" data-act="regeln-sp" data-n="en">English</button>
       <button class="klein" data-act="regeln-zu" aria-label="${en ? "Close" : "Schließen"}">✕</button></span></div>
     <div class="regeln-text">${(self.REGELN || {})[en ? "en" : "de"] || ""}</div></div>`;
