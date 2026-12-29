@@ -296,3 +296,14 @@ header.top button.planknopf:hover{background:#3d3d40}
 /* Testhinweis unter dem Kopf */
 .testhinweis{background:#fff3c4;color:#3a3200;border-bottom:1px solid #e6d27a;padding:6px max(2.4vw,14px);font-size:14px;text-align:center}
 .testhinweis:empty{display:none}.testhinweis a{color:#3a3200;font-weight:600}
+
+/* ---- Startseite: Bereiche „Spielen“ und „Rund ums Spiel“ */
+.startteil{margin:8px 0 34px}.startteil>h2{text-transform:uppercase;border-bottom:3px solid var(--dunkel);padding-bottom:6px;margin-bottom:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+.startbox{display:flex;flex-direction:column}.startbox h3,.mobox h3{font-size:21px;text-transform:none;border:0;padding:0;margin:0 0 8px}
+.startbox p{margin:0 0 12px}.startbox .zeile{margin-top:auto;padding-top:4px}
+.mobox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:0 18px;padding:0;margin-bottom:18px}
+.mobox img{display:block;width:100%;height:100%;min-height:190px;max-height:240px;object-fit:cover}
+.mobox>div{padding:16px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}.mobox p{margin:0 0 14px;max-width:62ch}
+a.knopf.gelb{background:var(--gelb);border-color:var(--gelb);font-weight:700}a.knopf.gelb:hover{background:#ffd93d}
+@media(max-width:900px){.grid3,.mobox{grid-template-columns:minmax(0,1fr)}}

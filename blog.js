@@ -1,4 +1,4 @@
-/* Matchplan – Blog: Beiträge (Kommentare folgen später).
+/* Matchplan – Blog: Beiträge.
    Neuer Beitrag: oben in BLOG.beitraege einen Eintrag ergänzen (id nur Kleinbuchstaben, Ziffern und Bindestriche).
    Text als einfaches HTML (<p>, <ul><li>, <b>). Fehlt "en", wird der deutsche Text gezeigt. */
 self.BLOG = {

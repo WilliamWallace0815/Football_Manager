@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Making of MATCHPLAN</title>
+<meta name="theme-color" content="#343436">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="schrift.css?v=17">
+<link rel="stylesheet" href="stil.css?v=17">
+<style>
+.mo{max-width:1120px;margin:0 auto}
+.mo p{font-size:17px;line-height:1.6;margin:0 0 14px;max-width:62ch}
+.mo figure{margin:0}.mo img{display:block;width:100%;height:auto;background:var(--l0)}
+.mo figcaption{font-size:14px;color:var(--mute);padding-top:7px}
+.mo-titel{padding:14px 0 20px}.mo-titel h2{font-size:clamp(30px,5vw,54px);line-height:1.02;margin-bottom:12px}
+.mo-titel p{font-size:19px;margin:0}
+.mo-hinweis{background:var(--gelb);color:var(--dunkel);padding:12px 16px;font-weight:600;line-height:1.45}
+.mo-teil{margin-top:52px}.mo-teil h3{font-size:26px;text-transform:none;border:0;padding:0;margin:0 0 12px}
+.mo-zwei{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center}
+.mo-zwei.breit{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.mo-fakten{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;background:#fff;border:1.5px solid var(--dunkel);padding:6px 16px}
+.mo-fakten dt,.mo-fakten dd{margin:0;padding:9px 0;border-top:1px solid var(--line)}
+.mo-fakten dt:first-of-type,.mo-fakten dd:first-of-type{border-top:0}
+.mo-fakten dt{color:var(--mute)}.mo-fakten dd{font-weight:600}
+.mo-galerie{display:grid;grid-template-columns:1.946fr 1fr;gap:18px;margin-top:18px}
+.mo-ende{margin:44px 0 20px}
+@media(max-width:760px){.mo-zwei,.mo-zwei.breit,.mo-galerie{grid-template-columns:minmax(0,1fr);gap:20px}.mo-teil{margin-top:38px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div><h1 id="titel">Matchplan</h1><p id="untertitel">The Making of</p><p id="copyright" class="copy"></p></div>
+  <div class="zeile" id="kopfknoepfe"></div>
+</div></header>
+<div id="testhinweis" class="testhinweis"></div>
+<main id="makingof"><div class="band"><div class="wrap">Lädt … / Loading …</div></div></main>
+<script src="sprache.js?v=17"></script>
+<script>
+(function () {
+  const T = self.FMT, L = (de, en) => (T.sprache === "en" ? en : de);
+  const bild = (datei, b, h, alt, text, spaeter = true) => `<figure><img src="${datei}" width="${b}" height="${h}" alt="${alt}"${spaeter ? ' loading="lazy"' : ""}>${text ? `<figcaption>${text}</figcaption>` : ""}</figure>`;
+  function zeigen() {
+    document.documentElement.lang = T.sprache;
+    const adr = ["WWallinger", "gmx.at"].join("@");
+    document.getElementById("copyright").innerHTML = `© 2026 Wilhelm Wallinger · ${L("Kontakt", "Contact")}: <a href="mailto:${adr}">${adr}</a>`;
+    document.getElementById("testhinweis").innerHTML = L(`<b>Testversion</b> · Alle Rechte vorbehalten · Weitergabe nicht erlaubt · <a href="rechtliches.html">Rechtliches</a>`, `<b>Test version</b> · All rights reserved · Please do not share · <a href="rechtliches.html">Legal notice</a>`);
+    document.getElementById("kopfknoepfe").innerHTML =
+      `<button class="klein" id="sprache">${T.sprache === "en" ? "🇩🇪 Deutsch" : "🇬🇧 English"}</button><a class="knopf" href="index.html">${L("Zum Spiel", "Back to the game")}</a>`;
+    document.getElementById("makingof").innerHTML = `<div class="band"><article class="mo">
+      <div class="mo-titel"><h2>The Making of MATCHPLAN</h2><p>${L("Vom Konzept auf Papier zum Prototyp auf dem Spieltisch.", "From a concept on paper to a prototype on the table.")}</p></div>
+      ${bild("making-of-tisch.jpg", 1800, 1087, L("Der Prototyp auf einem Holztisch: Hauptbrett, zwei Spielfelder, Vereinstafeln, Karten, Würfel und Spielgeld", "The prototype on a wooden table: main board, two pitches, club boards, cards, dice and play money"), "", false)}
+      <div class="mo-hinweis">${L("Achtung: Einzig der Prototyp auf den Fotos verwendet originale Spielernamen, zum Privatgebrauch und in nicht-kommerzieller Absicht. In der Online-Version sind alle Spieler und Vereine erfunden.", "Please note: only the prototype in the photos uses real player names, for private use and with no commercial intent. In the online version, all players and clubs are fictional.")}</div>
+
+      <section class="mo-teil mo-zwei"><div><h3>${L("Wer dahintersteckt", "Who is behind it")}</h3>
+        <p>${L("Ich bin Willi Wallinger aus Salzburg und ein ewiger Spieler. Tagsüber arbeite ich als Client Director in einer Full-Service-Designagentur. Und seit einer Weihnachtspause baue ich an einem eigenen Brettspiel.", "I’m Willi Wallinger from Salzburg, Austria, and I have never stopped playing games. By day I work as a client director at a full-service design agency. And since one Christmas break, I have been building a board game of my own.")}</p></div>
+        <dl class="mo-fakten"><dt>${L("Alter", "Age")}</dt><dd>43</dd><dt>${L("Familie", "Family")}</dt><dd>${L("2 Kinder", "2 children")}</dd><dt>${L("Lieblingsspiele", "Favourite games")}</dt><dd>${L("Funkenschlag", "Power Grid")}, Puerto Rico, Codenames, Dominion, Dune</dd></dl></section>
+
+      <section class="mo-teil mo-zwei breit"><div><h3>${L("Weihnachtspause 25/26: die Idee", "Christmas break 2025/26: the idea")}</h3>
+        <p>${L("In den Feiertagen hat mich eine Spielidee gepackt und nicht mehr losgelassen: ein Fussballmanager als Brettspiel. Einen, der meinen Bedürfnissen entspricht, hatte ich nicht gefunden.", "Over the holidays an idea grabbed me and would not let go: a football manager as a board game. I had not found one that gave me what I was looking for.")}</p>
+        <p>${L("Also habe ich selbst einen entworfen, zuerst mit Stift und Papier: Transfermarkt, Trainerkurs, Taktiken und der Matchday, alles auf einem Blatt.", "So I designed my own, starting with pen and paper: transfer market, coaching course, tactics and matchday, all on one sheet.")}</p></div>
+        ${bild("making-of-konzept.jpg", 1600, 898, L("Handgeschriebenes Konzeptblatt mit Ablauf, Transfermarkt, Taktiken und gezeichnetem Spielfeld", "Handwritten concept sheet with game flow, transfer market, tactics and a sketched pitch"), L("Das Konzeptblatt. Unten in der Mitte ist schon das Spielfeld zu sehen.", "The concept sheet. The pitch is already there, at the bottom centre."))}</section>
+
+      <section class="mo-teil mo-zwei"><div><h3>${L("Im Mittelpunkt steht das Match", "The match comes first")}</h3>
+        <p>${L("Der Manager-Teil hat Tiefgang, ohne zu kompliziert zu sein. Alles, was du dort entscheidest, wirkt sich direkt auf das Match aus.", "The manager part has depth without being too complicated. Everything you decide there has a direct effect on the match.")}</p>
+        <p>${L("Die ganze Fussballwelt zu simulieren, war nie mein Anspruch. Trotzdem sollen das Match und die Saison zählen, mit Runden, Punkten und einer Tabelle.", "I never set out to simulate the whole world of football. Still, the match and the season should count, with rounds, points and a league table.")}</p>
+        <p>${L("Das Match selbst soll spannend und intensiv sein, aber ebenfalls nicht zu komplex. Dazu kommen Überraschungsmomente und eine kleine Portion Glück, wie im Fussball.", "The match itself should be exciting and intense, but not too complex either. Add moments of surprise and a small dose of luck, just like in football.")}</p></div>
+        ${bild("making-of-match.jpg", 1200, 1864, L("Vereinstafel von Westmoor United mit Taktik-Modulen, davor Skill-Moves und Spielerkarten", "Westmoor United’s club board with tactic modules, with skill moves and player cards in front"), L("Vereinstafel, Taktik-Module, Skill-Moves und Spielerkarten.", "Club board, tactic modules, skill moves and player cards."))}</section>
+
+      <section class="mo-teil"><h3>${L("Der Prototyp", "The prototype")}</h3>
+        <p>${L("Aus dem Blatt Papier ist ein Spiel zum Anfassen geworden, mit Hauptbrett, Spielfeldern, Vereinstafeln, Karten, Taktik-Modulen und Fitness-Markern. Die Regeln sind inzwischen bei Version 17 angekommen.", "The sheet of paper has become a game you can touch, with a main board, pitches, club boards, cards, tactic modules and fitness tokens. The rules have now reached version 17.")}</p>
+        ${bild("making-of-prototyp.jpg", 1600, 1061, L("Hauptbrett mit Spielplan, Tabelle, Kartenstapeln und Transfermarkt von schräg oben", "Main board with fixtures, league table, card decks and transfer market, seen from above"), L("Das Hauptbrett mit Tabelle, Spielplan, Transfermarkt und Taktik-Modulen.", "The main board with league table, fixtures, transfer market and tactic modules."))}
+        <div class="mo-galerie">${bild("making-of-skills.jpg", 1400, 860, L("Drei Skill-Move-Karten: Sprintrakete, Tödlicher Pass und Zidane-Doppelrolle", "Three skill move cards in German"), L("Drei Skill-Moves liegen immer offen aus.", "Three skill moves are always on display."))}
+        ${bild("making-of-taktik.jpg", 1200, 1485, L("Nahaufnahme von Bonus-Schienen, Taktik-Modulen und roten Fitness-Markern", "Close-up of bonus rails, tactic modules and red fitness tokens"), L("Bonus-Schienen, Taktik-Module und Fitness-Marker.", "Bonus rails, tactic modules and fitness tokens."))}</div></section>
+      <div class="mo-ende"><a class="knopf gelb" href="index.html">${L("Jetzt online spielen", "Play online now")}</a></div>
+    </article></div>`;
+    document.getElementById("sprache").onclick = () => { T.setzen(T.sprache === "en" ? "de" : "en"); zeigen(); };
+  }
+  zeigen();
+})();
+</script>
+</body>
+</html>

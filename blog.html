@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Matchplan – Blog</title>
 <meta name="theme-color" content="#343436">
-<link rel="stylesheet" href="schrift.css?v=16">
-<link rel="stylesheet" href="stil.css?v=16">
+<link rel="stylesheet" href="schrift.css?v=17">
+<link rel="stylesheet" href="stil.css?v=17">
 <style>
 .beitrag{margin-bottom:18px}.beitrag h2{margin:0 0 4px}.beitrag .datum{color:var(--l2);font-size:14px;margin-bottom:10px}
-.beitrag li{margin:4px 0}.kommentare-platz{margin-top:14px;padding:10px 12px;border:1.5px dashed var(--l1);border-radius:4px;color:var(--l2);font-size:14px}
+.beitrag li{margin:4px 0}
 </style>
 </head>
 <body>
@@ -19,8 +19,8 @@
 </div></header>
 <div id="testhinweis" class="testhinweis"></div>
 <main id="blog"><div class="band"><div class="wrap">Lädt … / Loading …</div></div></main>
-<script src="sprache.js?v=16"></script>
-<script src="blog.js?v=16"></script>
+<script src="sprache.js?v=17"></script>
+<script src="blog.js?v=17"></script>
 <script>
 (function () {
   const T = self.FMT, L = (de, en) => (T.sprache === "en" ? en : de);
@@ -36,8 +36,7 @@
     const posts = (self.BLOG.beitraege || []).slice().sort((a, b) => b.datum.localeCompare(a.datum));
     document.getElementById("blog").innerHTML = `<div class="band"><div class="wrap">` + (posts.map(p => {
       const t = (T.sprache === "en" && p.en) || p.de;
-      return `<article class="panel beitrag" id="${esc(p.id)}"><h2>${esc(t.titel)}</h2><div class="datum">${datum(p.datum)}</div>${t.text}
-        <div class="kommentare-platz">${L("Kommentare folgen später.", "Comments are coming later.")}</div></article>`;
+      return `<article class="panel beitrag" id="${esc(p.id)}"><h2>${esc(t.titel)}</h2><div class="datum">${datum(p.datum)}</div>${t.text}</article>`;
     }).join("") || `<p>${L("Noch keine Beiträge.", "No posts yet.")}</p>`) + `</div></div>`;
     document.getElementById("sprache").onclick = () => { T.setzen(T.sprache === "en" ? "de" : "en"); zeigen(); };
   }

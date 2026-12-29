@@ -1,9 +1,9 @@
-# Matchplan – der Fussballmanager, Online-Version (Regelstand Version 17, Online-Stand 16)
+# Matchplan – der Fussballmanager, Online-Version (Regelstand Version 17, Online-Stand 17)
 
 Browser-Version des Brettspiels: Saison gegen KI-Vereine, freies Match und **Online-Saison mit Freunden**.
 Oberfläche auf Deutsch oder Englisch (Knopf oben rechts). Die Spielregeln (Version 17) lassen sich über „Regeln“
-auf Deutsch und Englisch lesen (`regeln.js`). `blog.html` ist ein kleiner Blog; neue Beiträge kommen in `blog.js`
-(Kommentare folgen später). `tutorial.js` ist das Tutorial zum Durchklicken (Texte aus dem Browserspiel,
+auf Deutsch und Englisch lesen (`regeln.js`). `blog.html` ist ein kleiner Blog; neue Beiträge kommen in `blog.js`.
+`making-of.html` erzählt die Entstehung des Spiels (DE/EN), die Fotos dazu heißen `making-of-*.jpg` und müssen mit hochgeladen werden. `tutorial.js` ist das Tutorial zum Durchklicken (Texte aus dem Browserspiel,
 Karten im Online-Look). Neu in Stand 9: Transfermarkt oben in der Geldphase mit Wechsel-Animation, Torschützenliste der
 laufenden Saison, Copyright und Kontakt in der Kopfzeile.
 
