@@ -308,3 +308,11 @@ header.top button.planknopf:hover{background:#3d3d40}
 .mobox>div{padding:16px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}.mobox p{margin:0 0 14px;max-width:62ch}
 a.knopf.gelb{background:var(--gelb);border-color:var(--gelb);font-weight:700}a.knopf.gelb:hover{background:#ffd93d}
 @media(max-width:900px){.grid3,.mobox{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- Stand 19: Spielvariante und Musik */
+.variante{margin-bottom:18px}
+.varwahl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.varwahl button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;text-align:left;padding:14px 16px;border-color:var(--line)}
+.varwahl button b{font-size:19px}.varwahl button span{font-weight:500}
+.varwahl button.sel{border-color:var(--dunkel);box-shadow:0 0 0 3px var(--gelb)}
+.musik{display:inline-flex;align-items:center;gap:8px}.musik small{color:#cfcdca;font-size:12px;line-height:1.2;max-width:170px}

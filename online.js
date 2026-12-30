@@ -186,7 +186,7 @@ function hostEmpfang(conn, d) {
   }
 }
 function lobbySenden() {
-  const msg = { typ: "lobby", host: osetup.name, spieler: [...H.gaeste.values()].map(x => ({ name: x.name, online: !!(x.conn && x.conn.open) })), kis: osetup.gegner.map(x => x.name) };
+  const msg = { typ: "lobby", host: osetup.name, spieler: [...H.gaeste.values()].map(x => ({ name: x.name, online: !!(x.conn && x.conn.open) })), kis: osetup.gegner.map(x => x.name), variante: C.varianteVon(osetup) };
   for (const x of H.gaeste.values()) sicherSenden(x.conn, Object.assign({ du: x.name }, msg));
 }
 function senden(cid, msg) {
@@ -287,7 +287,7 @@ function zuschauer() {
 function zuschauenSenden() {
   const { m, log } = g();
   const z = zuschauer(); if (!z.length) return;
-  const msg = { typ: "zuschauen", state: lageFuerGast(), namen: m.teams.map(t => t.name), tore: m.tore.slice(), pos: m.pos, duelle: m.duelle, log: ser(log.slice(0, 40)), ende: m.vorbei() };
+  const msg = { typ: "zuschauen", state: lageFuerGast(), namen: m.teams.map(t => t.name), tore: m.tore.slice(), pos: m.pos, duelle: m.duelle, halb: m.halbzeiten === 2 ? m.halb : 0, log: ser(log.slice(0, 40)), ende: m.vorbei() };
   for (const [, cid] of z) senden(cid, msg);
 }
 function matchStart() { if (rolle === "host" && H.laeuft) zuschauenSenden(); }
@@ -305,6 +305,8 @@ function matchFrage(req, lokal) {
     a = deser(a);
     const { m: mm } = g();
     if (req.art === "legen") { const z = { baller: (a && a.baller || []).filter(Boolean), liegen: a && a.liegen || null, skill: a && a.skill || null }; if (a && a.linie && mm.letzte[s].includes(a.linie)) z.linie = a.linie; return mm.zug_ok(s, z) ? z : FM.faustregel(s, mm, req.info); }
+    if (req.art === "hzkader") return mm.hzkader_ok(s, a) ? a : FM.antwortFaust(mm, req);
+    if (req.art === "halbzeit") return mm.halbzeit_ok(s, a) ? a : FM.antwortFaust(mm, req);
     if (req.art === "taktik") return req.opts.includes(a) ? a : null;
     if (req.art === "abwerfen") return mm.hand_b[s].includes(a) ? a : FM.antwortFaust(mm, req);
     if (req.art === "zurueck") return mm.letzte[s].includes(a) ? a : FM.antwortFaust(mm, req);
@@ -454,7 +456,7 @@ function gastEmpfang(d) {
     }
     case "zuschauen":
       ladeSaison(d.state);
-      C.set({ zuschauDaten: { namen: d.namen, tore: d.tore, pos: d.pos, duelle: d.duelle, log: deser(d.log), ende: d.ende }, m: null, ich: -1, ui: { seite: "sZuschauen", scrollTop: st.ui.seite !== "sZuschauen" } });
+      C.set({ zuschauDaten: { namen: d.namen, tore: d.tore, pos: d.pos, duelle: d.duelle, halb: d.halb, log: deser(d.log), ende: d.ende }, m: null, ich: -1, ui: { seite: "sZuschauen", scrollTop: st.ui.seite !== "sZuschauen" } });
       C.render(); return;
     case "ende": ladeSaison(d.state); C.set({ ui: { seite: "sEnde", scrollTop: true } }); C.render(); return;
     case "match": {
@@ -521,6 +523,7 @@ function zeige() {
     app.innerHTML = `<div class="band"><div class="wrap">
       <div class="zeile" style="justify-content:space-between;margin-bottom:12px"><h2>${fort ? L("Online-Saison fortsetzen", "Resume online season") : L("Online-Spiel eröffnen", "Host an online game")}</h2>
         <button class="haupt" data-act="o-start" ${(fort || (n >= 2 && H.gaeste.size >= 1)) && H.status === "offen" ? "" : "disabled"}>${fort ? L("Weiterspielen", "Continue") : L("Saison starten", "Start season")}</button></div>
+      ${fort ? "" : C.variantenWahl(osetup, "o-variante")}
       <div class="grid2">
         <section class="panel"><h3>${L("Einladungslink", "Invite link")}</h3>
           ${link ? `<p>${L("Schick diesen Link deinen Mitspielern. Sie öffnen ihn im Browser, geben ihren Vereinsnamen ein und sind dabei.", "Send this link to your friends. They open it in a browser, enter their club name and they are in.")}</p>
@@ -554,7 +557,7 @@ function zeige() {
     app.innerHTML = `<div class="band"><div class="wrap"><section class="panel" style="max-width:640px">
       <h2>${L("Warte auf den Anpfiff", "Waiting for kick-off")}</h2>
       <p>${esc(statusText())}${G.status === "verbunden" ? " · " + L("Dein Verein", "Your club") + ": <b>" + esc(G.name) + "</b>" : ""}</p>
-      ${lb ? `<p>${L("Gastgeber", "Host")}: <b>${esc(lb.host)}</b></p><p>${L("Mitspieler", "Friends")}: ${lb.spieler.map(x => esc(x.name) + (x.online ? "" : " ⚪")).join(", ")}</p>${lb.kis.length ? `<p>${L("KI-Vereine", "AI clubs")}: ${esc(lb.kis.join(", "))}</p>` : ""}` : ""}
+      ${lb ? `<p>${L("Gastgeber", "Host")}: <b>${esc(lb.host)}</b></p><p>${L("Spielvariante", "Match type")}: <b>${C.VARIANTEN[C.varianteVon(lb)].name()}</b><br><span class="mute klein-t">${C.VARIANTEN[C.varianteVon(lb)].txt()}</span></p><p>${L("Mitspieler", "Friends")}: ${lb.spieler.map(x => esc(x.name) + (x.online ? "" : " ⚪")).join(", ")}</p>${lb.kis.length ? `<p>${L("KI-Vereine", "AI clubs")}: ${esc(lb.kis.join(", "))}</p>` : ""}` : ""}
       <p class="mute klein-t">${L("Der Gastgeber startet die Saison. Lass diese Seite offen.", "The host starts the season. Keep this page open.")}</p>
       <div class="zeile"><button data-act="g-umbenennen">${L("Namen ändern", "Change name")}</button></div></section></div></div>`;
   }
@@ -586,7 +589,7 @@ function hostStart() {
   void VEREINE;
   const kis = C.kiCfgListe(osetup.gegner);
   const cfg = shuffle([{ name: osetup.name, mensch: true }, ...gaeste.map(x => ({ name: x.name, mensch: true })), ...kis]);
-  const sp = new FS.Saison(cfg, new FM.RNG(rnd32()));
+  const sp = new FS.Saison(cfg, new FM.RNG(rnd32()), null, C.varianteVon(osetup));
   sp.teams.forEach((t, i) => { if (!t.mensch) t.staerkeName = cfg[i].staerkeName; });
   H.sitze = {}; for (const x of gaeste) H.sitze[x.name] = x.cid;
   H.laeuft = true;
@@ -610,6 +613,7 @@ function klick(a, el) {
       H.laeuft = true;   // Wiederkehrer werden direkt ihrem Verein zugeordnet
       C.set({ ui: { seite: "oLobby" } }); C.render(); return;
     }
+    case "o-variante": osetup.variante = el.dataset.n; speichernLS("fm_osetup", osetup); lobbySenden(); C.render(); return;
     case "o-start": return hostStart();
     case "o-kopieren": { const inp = document.getElementById("olink"); inp.select(); try { navigator.clipboard.writeText(inp.value); } catch (e) { document.execCommand && document.execCommand("copy"); } el.textContent = L("Kopiert", "Copied"); return; }
     case "o-kick": { const x = H.gaeste.get(el.dataset.n); if (x) { sicherSenden(x.conn, { typ: "abgelehnt", grund: "laeuft" }); H.gaeste.delete(x.cid); } lobbySenden(); C.render(); return; }

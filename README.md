@@ -1,7 +1,7 @@
-# Matchplan – der Fussballmanager, Online-Version (Regelstand Version 17, Online-Stand 17)
+# Matchplan – der Fussballmanager, Online-Version (Regelstand Version 18, Online-Stand 20)
 
 Browser-Version des Brettspiels: Saison gegen KI-Vereine, freies Match und **Online-Saison mit Freunden**.
-Oberfläche auf Deutsch oder Englisch (Knopf oben rechts). Die Spielregeln (Version 17) lassen sich über „Regeln“
+Oberfläche auf Deutsch oder Englisch (Knopf oben rechts). Die Spielregeln (Version 18) lassen sich über „Regeln“
 auf Deutsch und Englisch lesen (`regeln.js`). `blog.html` ist ein kleiner Blog; neue Beiträge kommen in `blog.js`.
 `making-of.html` erzählt die Entstehung des Spiels (DE/EN), die Fotos dazu heißen `making-of-*.jpg` und müssen mit hochgeladen werden. `tutorial.js` ist das Tutorial zum Durchklicken (Texte aus dem Browserspiel,
 Karten im Online-Look). Neu in Stand 9: Transfermarkt oben in der Geldphase mit Wechsel-Animation, Torschützenliste der
@@ -49,3 +49,7 @@ and your friends join from their browser without an account. The host's browser 
 Testversion, © 2026 Wilhelm Wallinger, alle Rechte vorbehalten. Details: rechtliches.html. Lizenzen der fremden Bausteine (PeerJS, MQTT.js, Schrift Chakra Petch): LIZENZEN.txt. Beide Dateien bitte mit hochladen.
 
 Neu in Stand 18: Anleitung (Knopf „Regeln“) neu gegliedert, mit Inhaltsübersicht: Aufbau, Rundenablauf (Management-Phase und Match), Investitionsmöglichkeiten, Match. Quelle: anleitung/Anleitung_Web_DE.md und _EN.md. Begriffe „Trainingseinheit“ und „Management-Phase“. Startseite: MATCHPLAN groß mit neuem Untertitel. Making-of überarbeitet (8 Fotos).
+
+Neu in Stand 19: Regelstand 18 (Gegenpressing ist nur noch gesperrt, wenn das Modul des Siegers den Ball bewegt). Beim Start eines neuen Spiels wählt man Standard-Match oder Kennervariante (Test): zwei Halbzeiten, Kader bis 13, Skill-Moves und Taktiken nur einmal pro Match, in der 2. Halbzeit wählt man die ersten 6 Karten. Hintergrundmusik (`musik.mp3`, bitte mit hochladen) mit Ton-Knopf in der Kopfzeile, beim Laden immer aus.
+
+Neu in Stand 20 (nur Kennervariante): Sperren aus der 1. Halbzeit gelten schon in der 2. Halbzeit, der Platz bleibt leer. Wer durch Frische Kräfte mehr als 11 Baller hat, reduziert zur Halbzeit selbst auf 11.

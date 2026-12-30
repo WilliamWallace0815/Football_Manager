@@ -44,7 +44,7 @@ const TK_TEXT = {
     "Mittelfeld überbrücken": "Nach Sieg in der eigenen Zone: Ball direkt in die gegnerische Zone.",
     "Von hinten Spiel schnell machen": "Nach Sieg im eigenen Strafraum: Ball direkt zum Mittelkreis.",
     "Flügelspiel": "Nach Sieg im Mittelkreis: Ball direkt in den gegnerischen Strafraum.",
-    "Gegenpressing": "Nach Niederlage außerhalb der Strafräume, wenn der Sieger kein Modul gespielt hat: Der Ball bleibt, wo er war. Wer es spielt, gilt als Sieger des Duells.",
+    "Gegenpressing": "Nach Niederlage außerhalb der Strafräume, wenn der Sieger den Ball nicht per Modul bewegt hat: Der Ball bleibt, wo er war. Wer es spielt, gilt als Sieger des Duells.",
     "Bilderbuch-Konter": "Nach Sieg in der eigenen Zone: Ball direkt in den gegnerischen Strafraum.",
     "Positionen rotieren": "Nach Sieg: Ein gerade gespielter Baller deiner Wahl geht zurück auf die Hand.",
     "Schnell hinter den Ball": "Nach Niederlage: Ein gerade gespielter Baller deiner Wahl geht zurück auf die Hand."
@@ -56,7 +56,7 @@ const TK_TEXT = {
     "Mittelfeld überbrücken": "After a win in your own zone: the ball goes straight into the opponent's zone.",
     "Von hinten Spiel schnell machen": "After a win in your own penalty area: the ball goes straight to the centre circle.",
     "Flügelspiel": "After a win in the centre circle: the ball goes straight into the opponent's penalty area.",
-    "Gegenpressing": "After a loss outside the penalty areas, if the winner played no tactic: the ball stays where it was. Whoever plays it counts as the winner of the duel.",
+    "Gegenpressing": "After a loss outside the penalty areas, if the winner did not move the ball with a tactic: the ball stays where it was. Whoever plays it counts as the winner of the duel.",
     "Bilderbuch-Konter": "After a win in your own zone: the ball goes straight into the opponent's penalty area.",
     "Positionen rotieren": "After a win: one player of your choice from this duel goes back to your hand.",
     "Schnell hinter den Ball": "After a loss: one player of your choice from this duel goes back to your hand."

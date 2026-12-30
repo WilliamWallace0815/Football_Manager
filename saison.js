@@ -1,4 +1,4 @@
-/* Fußballmanager – Saison und Management-Phase (Regelstand Version 17), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
+/* Fußballmanager – Saison und Management-Phase (Regelstand Version 18), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
    Braucht engine.js (FM). Entscheidungen von Menschen laufen über Generatoren wie im Match. */
 (function (root) {
 "use strict";
@@ -8,7 +8,7 @@ const FMT = root.FMT || { L: de => de, typ: x => x, taktik: x => x, skill: x => 
 const L = (de, en) => FMT.L(de, en);
 const R = {
   EINKOMMEN: 80, EINKOMMEN_START: 100, AKQUISE: 10, FIT_VORRAT_MAX: 10, LIZENZ_PREIS: [30, 60, 90], SKILL_AUSLAGE: 3, ABWERB_AUFSCHLAG: 20,
-  FITNESS_PAKETE: [[1, 20], [2, 30], [3, 40]], MIN_ERHOEHUNG: 10, KADER_MAX: 12, AMATEURE_MAX: 11, MARKT_FAKTOR: 2,
+  FITNESS_PAKETE: [[1, 20], [2, 30], [3, 40]], MIN_ERHOEHUNG: 10, KADER_MAX: 12, KADER_MAX_KENNER: 13, AMATEURE_MAX: 11, MARKT_FAKTOR: 2,
   MARKT_MAX_RUNDEN_OHNE_GEBOT: 2, SKILL_KOPIEN: 4, TAKTIK_VORRAT: { 2: 2, 3: 2, 4: 4, 5: 4, 6: 4 }, RUNDEN: { 2: 6, 3: 6, 4: 6, 5: 5, 6: 5 },
   MINDESTPREIS: { Amateur: 0, Jungprofi: 10, "Leistungsträger": 20, "Schlüsselspieler": 30, Star: 50 }
 };
@@ -18,6 +18,7 @@ const sum = a => a.reduce((x, y) => x + y, 0);
 function argmin(arr, f) { let best = arr[0], bw = f(arr[0]); for (let i = 1; i < arr.length; i++) { const w = f(arr[i]); if (w < bw) { bw = w; best = arr[i]; } } return best; }
 function argmax(arr, f) { let best = arr[0], bw = f(arr[0]); for (let i = 1; i < arr.length; i++) { const w = f(arr[i]); if (w > bw) { bw = w; best = arr[i]; } } return best; }
 function sortDesc(arr, f) { return arr.map((x, i) => [f(x), i, x]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[2]); }
+const kaderMax = v => v === "kenner" ? R.KADER_MAX_KENNER : R.KADER_MAX;   // Kennervariante (Test): 13 statt 12
 const mindest = b => R.MINDESTPREIS[b.typ];
 const amateure = t => t.kader.filter(b => b.typ === "Amateur").length;
 
@@ -63,7 +64,7 @@ class KI {
     if (sp && sp.auktionen && sp.auktionen.size) kader = kader.concat(sp.fuehrungen(t).filter(x => x !== b));
     if (kader.includes(b)) return 0;
     let basis;
-    if (kader.length >= R.KADER_MAX) {
+    if (kader.length >= (sp ? sp.kader_max() : R.KADER_MAX)) {
       const st = staerke(kader);
       const schwach = argmin(kader, x => st - staerke(kader.filter(y => y !== x)));
       basis = kader.filter(y => y !== schwach);
@@ -204,7 +205,8 @@ function erstelle_spielplan(n) {
 // ------------------------------------------------------------------ Saison
 /* cfg: [{name, mensch, strategie, sponsor, matchki}] ; deck: Liste der Baller-Objekte (FM.DATA.baller) */
 class Saison {
-  constructor(cfg, rng, kiRngs) {
+  constructor(cfg, rng, kiRngs, variante) {
+    this.variante = variante === "kenner" ? "kenner" : "standard";
     if (!cfg) return;
     this.rng = rng; this.n = cfg.length;
     this.teams = cfg.map((c, i) => ({
@@ -242,6 +244,7 @@ class Saison {
   }
   _skills_auffuellen() { while (this.skill_auslage.length < R.SKILL_AUSLAGE && this.skill_stapel.length) this.skill_auslage.push(this.skill_stapel.pop()); }
   besitzer(b) { return this.teams.find(t => t.kader.includes(b)) || null; }
+  kader_max() { return kaderMax(this.variante); }
   einkommen() { return this.runde === 1 ? R.EINKOMMEN_START : R.EINKOMMEN; }   // Version 13: Runde 1 100k, danach 80k
 
   *saisonGen() {
@@ -310,7 +313,7 @@ class Saison {
     s.kader.push(b); this.auslage.delete(b); this.gekauft.add(b.id);
     this.ev(() => L(`${s.name} kauft ${b.name} (${b.typ}) für ${au.preis}k.`, `${s.name} buys ${b.name} (${FMT.typ(b.typ)}) for ${au.preis}k.`), "kauf", { b: b.id, an: s.name, preis: au.preis });
     // Version 16: Kader voll -> sofort einen Baller kündigen (Mensch wählt, KI kündigt den schwächsten)
-    while (s.kader.length > R.KADER_MAX) {
+    while (s.kader.length > this.kader_max()) {
       let w = s.mensch ? yield { art: "voll", t: s, b } : null;
       if (!w || !s.kader.includes(w)) { const st = staerke(s.kader); w = argmin(s.kader, x => st - staerke(s.kader.filter(y => y !== x))); }
       yield* this.kuendigen(s, w);
@@ -368,7 +371,7 @@ class Saison {
       if (this.auktionen.has(b)) return L("Auf diesen Baller läuft schon eine Auktion.", "There is already an auction for this player.");
       if (betrag < mindest(b)) return `Mindestgebot ${mindest(b)}k.`;
       if (t.geld < betrag) return L("Nicht genug Geld.", "Not enough money.");
-      if (!this.platz_fuer(t, b)) return L(`Kein Platz im Kader (${R.KADER_MAX} Baller bzw. ${R.AMATEURE_MAX} Amateure).`, `No room in the squad (${R.KADER_MAX} players or ${R.AMATEURE_MAX} amateurs).`);
+      if (!this.platz_fuer(t, b)) return L(`Kein Platz im Kader (${this.kader_max()} Baller bzw. ${R.AMATEURE_MAX} Amateure).`, `No room in the squad (${this.kader_max()} players or ${R.AMATEURE_MAX} amateurs).`);
       return "";
     }
     if (art === "ueberbieten") {
@@ -377,7 +380,7 @@ class Saison {
       if (!this.darf_ueberbieten(t, b)) return L("Du kannst in dieser Auktion nicht mehr bieten.", "You cannot bid in this auction any more.");
       if (betrag < au.preis + R.MIN_ERHOEHUNG) return `Mindestens ${au.preis + R.MIN_ERHOEHUNG}k.`;
       if (t.geld < betrag) return L("Nicht genug Geld.", "Not enough money.");
-      if (!this.platz_fuer(t, b)) return L(`Kein Platz im Kader (${R.KADER_MAX} Baller bzw. ${R.AMATEURE_MAX} Amateure).`, `No room in the squad (${R.KADER_MAX} players or ${R.AMATEURE_MAX} amateurs).`);
+      if (!this.platz_fuer(t, b)) return L(`Kein Platz im Kader (${this.kader_max()} Baller bzw. ${R.AMATEURE_MAX} Amateure).`, `No room in the squad (${this.kader_max()} players or ${R.AMATEURE_MAX} amateurs).`);
       return "";
     }
     if (art === "abwerben") return L("Abwerben gibt es seit Version 12 nicht mehr.", "Poaching no longer exists since version 12.");
@@ -472,7 +475,7 @@ class Saison {
       const t = s === 0 ? heim : gast;
       auf[s] = yield { art: "aufstellung", t, gegner: s === 0 ? gast : heim, heim: s === 0 };
     }
-    const m = new FM.Match([heim, gast], this.rng, auf, [heim.matchki, gast.matchki]);
+    const m = new FM.Match([heim, gast], this.rng, auf, [heim.matchki, gast.matchki], this.variante);
     if (mensch >= 0) yield { art: "match", m, ich: mensch, menschen };
     else while (!m.vorbei()) m.duell();
     for (const [s, t] of [heim, gast].entries()) {
@@ -510,7 +513,7 @@ function treiben(gen) { let r = gen.next(); while (!r.done) r = gen.next(undefin
 function speichern(sp) {
   const ids = a => a.map(b => b.id);
   return {
-    n: sp.n, runde: sp.runde, plan: sp.plan, rngState: sp.rng.a, fertig: !!sp.fertig,
+    variante: sp.variante, n: sp.n, runde: sp.runde, plan: sp.plan, rngState: sp.rng.a, fertig: !!sp.fertig,
     teams: sp.teams.map(t => ({ name: t.name, mensch: t.mensch, strategie: t.ki ? t.ki.name : null, kiProfil: t.ki ? t.ki.profil : null,
       kiRng: t.ki ? t.ki.rng.a : null, matchki: t.matchki, geld: t.geld, kader: ids(t.kader), lizenz: t.lizenz, profil: t.profil,
       taktiken: t.taktiken, skills: t.skills, fitness: t.fitness, punkte: t.punkte, tore: t.tore, gegentore: t.gegentore,
@@ -523,6 +526,7 @@ function speichern(sp) {
 function laden(d) {
   const sp = new Saison();
   const B = a => a.map(i => FM.BALLER[i]);
+  sp.variante = d.variante === "kenner" ? "kenner" : "standard";
   sp.n = d.n; sp.runde = d.runde; sp.plan = d.plan; sp.rng = new FM.RNG(d.rngState); sp.fertig = d.fertig;
   sp.teams = d.teams.map(t => {
     let ki = null;
@@ -558,6 +562,6 @@ function lageLaden(d) {
   return sp;
 }
 
-const FS = { lageSpeichern, lageLaden, R, PROFILE, STRATEGIEN, KI, Saison, erstelle_spielplan, staerke, treiben, speichern, laden, mindest, amateure };
+const FS = { kaderMax, lageSpeichern, lageLaden, R, PROFILE, STRATEGIEN, KI, Saison, erstelle_spielplan, staerke, treiben, speichern, laden, mindest, amateure };
 if (typeof module !== "undefined" && module.exports) module.exports = FS; else root.FS = FS;
 })(typeof self !== "undefined" ? self : this);
