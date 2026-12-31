@@ -1,4 +1,4 @@
-/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 19 */
+/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 20 */
 {
 const FM = self.FM; FM.init(self.DECK);
 const FS = self.FS, T = self.FMT, L = T.L;
@@ -754,7 +754,7 @@ function aktionenHTML(q) {
     ${box(L("Trainerkurs", "Coaching course"), z.lizenz ? L("diese Runde schon gemacht", "already done this round") : t.lizenz < 3 ? `${L("nächste Stufe", "next level")}: ${LIZ(t.lizenz + 1)}` : L("A-Lizenz erreicht", "A licence reached"), liz, z.lizenz || t.lizenz >= 3 ? "aus" : "")}
     ${box(L("Trainingseinheit: Skill-Moves", "Training session: skill moves"), `${L("noch", "left:")} ${picks} ${plural(picks, "Auswahl", "Auswahlen", "pick", "picks")}`, `<div class="auslage">${sk || `<span class="mute">${L("leer", "empty")}</span>`}</div>`, "skill" + (picks <= 0 ? " aus" : ""))}
     ${box(L("Trainingseinheit: Taktik-Module", "Training session: tactics"), `${L("noch", "left:")} ${picks} ${plural(picks, "Auswahl", "Auswahlen", "pick", "picks")} · ${L("Module", "tactics")} ${t.taktiken.length}/${nTk}, ${L("Einsatz", "use")} ${AN.TAKTIK_LIMIT[t.lizenz]} ${L("pro Match", "per match")}`, tk, picks <= 0 ? "aus" : "")}
-    ${box(L("Fitnesstraining", "Fitness training"), `${L("Vorrat", "Pool")} ${sp.fit_vorrat} · ${L("du hast", "you have")} ${t.fitness} ${plural(t.fitness, "Marker", "Marker", "token", "tokens")}`, `<p class="mute klein-t" style="margin-top:0">${L(`Jede Runde kommen ${sp.n + 1} Marker in den Vorrat (höchstens ${FS.R.FIT_VORRAT_MAX}). Du darfst beliebig oft kaufen, jeder Kauf ist eine Aktion.`, `Each round ${sp.n + 1} tokens are added to the pool (at most ${FS.R.FIT_VORRAT_MAX}). You may buy as often as you like; each purchase is one action.`)}</p><div class="fitwahl">${fit}</div>`, sp.fit_vorrat <= 0 ? "aus" : "")}`;
+    ${box(L("Fitnesstraining", "Fitness training"), `${L("Vorrat", "Pool")} ${sp.fit_vorrat} · ${L("du hast", "you have")} ${t.fitness} ${plural(t.fitness, "Marker", "Marker", "token", "tokens")}`, `<p class="mute klein-t" style="margin-top:0">${L(`Jede Runde kommen ${sp.n} Marker in den Vorrat, einer pro Verein. Du darfst beliebig oft kaufen, jeder Kauf ist eine Aktion.`, `Each round ${sp.n} tokens are added to the pool, one per club. You may buy as often as you like; each purchase is one action.`)}</p><div class="fitwahl">${fit}</div>`, sp.fit_vorrat <= 0 ? "aus" : "")}`;
 }
 function vereinHTML() {
   const t = ichT(), meinZug = ui.q && ui.q.art === "aktion" && ui.sAntwort;
@@ -869,7 +869,7 @@ function render() {
   kopfknoepfe.innerHTML = musikHTML() + sprachKnopf + `<button class="klein" data-act="regeln">${L("Regeln", "Rules")}</button>` + (s === "start" ? "" : NET.aktiv() ? NET.kopfHTML() : s === "match" && kontext.modus === "frei" ? knopf("abbrechen", L("Match beenden", "End match")) : knopf("menue", L("Hauptmenü", "Main menu")));
   copyrightZeigen();
   planzeileZeigen(s);
-  document.getElementById("untertitel").textContent = L("Regelstand Version 19", "Rules version 19") + " · Online-Stand 21";
+  document.getElementById("untertitel").textContent = L("Regelstand Version 20", "Rules version 20") + " · Online-Stand 22";
   document.title = L("Matchplan – der Fussballmanager", "Matchplan – The Football Manager"); document.getElementById("titel").innerHTML = `Matchplan <span>${L("der Fussballmanager", "The Football Manager")}</span>`;
   const leiste = document.querySelector(".mrechts"), rollte = leiste ? leiste.scrollTop : 0;
   if (s === "start") zeigeStart(); else if (s === "setup") zeigeSetup(); else if (s === "aufst") zeigeAufstellung();

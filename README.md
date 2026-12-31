@@ -1,7 +1,7 @@
-# Matchplan – der Fussballmanager, Online-Version (Regelstand Version 19, Online-Stand 21)
+# Matchplan – der Fussballmanager, Online-Version (Regelstand Version 20, Online-Stand 22)
 
 Browser-Version des Brettspiels: Saison gegen KI-Vereine, freies Match und **Online-Saison mit Freunden**.
-Oberfläche auf Deutsch oder Englisch (Knopf oben rechts). Die Spielregeln (Version 19) lassen sich über „Regeln“
+Oberfläche auf Deutsch oder Englisch (Knopf oben rechts). Die Spielregeln (Version 20) lassen sich über „Regeln“
 auf Deutsch und Englisch lesen (`regeln.js`). `blog.html` zeigt die „Game-Engine Updates“ (alle Regelversionen); neue Einträge kommen in `blog.js`.
 `making-of.html` erzählt die Entstehung des Spiels (DE/EN), die Fotos dazu heißen `making-of-*.jpg` und müssen mit hochgeladen werden. `tutorial.js` ist das Tutorial zum Durchklicken (Texte aus dem Browserspiel,
 Karten im Online-Look). Neu in Stand 9: Transfermarkt oben in der Geldphase mit Wechsel-Animation, Torschützenliste der
@@ -55,3 +55,5 @@ Neu in Stand 19: Regelstand 18 (Gegenpressing ist nur noch gesperrt, wenn das Mo
 Neu in Stand 20 (nur Kennervariante): Sperren aus der 1. Halbzeit gelten schon in der 2. Halbzeit, der Platz bleibt leer. Wer durch Frische Kräfte mehr als 11 Baller hat, reduziert zur Halbzeit selbst auf 11.
 
 Neu in Stand 21: Regelstand 19 (B- und A-Lizenz geben im Mittelfeld einen Punkt weniger Bonus). Der Blog heißt jetzt „Game-Engine Updates“ und listet alle Regelversionen; die Dateinamen `blog.html` und `blog.js` bleiben gleich. Der Ton-Knopf nennt, was ein Klick bewirkt. Kopfzeile mit Feedback-Adresse und neuem Musik-Hinweis.
+
+Neu in Stand 22: Regelstand 20. Pro Runde kommen so viele Fitness-Marker in den Vorrat, wie Vereine mitspielen (vorher einer mehr). Die Höchstgrenze von 10 Markern im Vorrat entfällt.

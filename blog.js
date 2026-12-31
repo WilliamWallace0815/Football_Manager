@@ -5,6 +5,19 @@
 self.BLOG = {
   beitraege: [
     {
+      id: "version-20", datum: "2026-12-31", stand: 22,
+      de: { titel: "Version 20: Fitness-Marker nach Spieleranzahl", text: `
+<ul>
+<li><b>Nachschub:</b> Pro Runde kommen genau so viele Fitness-Marker in den gemeinsamen Vorrat, wie Spieler teilnehmen. Vorher war es einer mehr.</li>
+<li><b>Keine Höchstgrenze:</b> Im Vorrat dürfen beliebig viele Marker liegen, vorher höchstens 10.</li>
+</ul>` },
+      en: { titel: "Version 20: Fitness tokens by number of managers", text: `
+<ul>
+<li><b>Refill:</b> Each round, exactly as many fitness tokens go into the shared supply as there are managers. Before, it was one more.</li>
+<li><b>No upper limit:</b> Any number of tokens may lie in the supply, before it was at most 10.</li>
+</ul>` }
+    },
+    {
       id: "version-19", datum: "2026-12-31", stand: 21,
       de: { titel: "Version 19: Neue Boni der Trainerlizenzen", text: `
 <ul>

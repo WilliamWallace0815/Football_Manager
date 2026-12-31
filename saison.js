@@ -1,4 +1,4 @@
-/* Fußballmanager – Saison und Management-Phase (Regelstand Version 19), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
+/* Fußballmanager – Saison und Management-Phase (Regelstand Version 20), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
    Braucht engine.js (FM). Entscheidungen von Menschen laufen über Generatoren wie im Match. */
 (function (root) {
 "use strict";
@@ -7,7 +7,7 @@ const FM = root.FM || (typeof require !== "undefined" ? require("./engine.js") :
 const FMT = root.FMT || { L: de => de, typ: x => x, taktik: x => x, skill: x => x, profil: x => x, beide: fn => { const x = fn(); return { de: x, en: x }; } };
 const L = (de, en) => FMT.L(de, en);
 const R = {
-  EINKOMMEN: 80, EINKOMMEN_START: 100, AKQUISE: 10, FIT_VORRAT_MAX: 10, LIZENZ_PREIS: [30, 60, 90], SKILL_AUSLAGE: 3, ABWERB_AUFSCHLAG: 20,
+  EINKOMMEN: 80, EINKOMMEN_START: 100, AKQUISE: 10, LIZENZ_PREIS: [30, 60, 90], SKILL_AUSLAGE: 3, ABWERB_AUFSCHLAG: 20,
   FITNESS_PAKETE: [[1, 20], [2, 30], [3, 40]], MIN_ERHOEHUNG: 10, KADER_MAX: 12, KADER_MAX_KENNER: 13, AMATEURE_MAX: 11, MARKT_FAKTOR: 2,
   MARKT_MAX_RUNDEN_OHNE_GEBOT: 2, SKILL_KOPIEN: 4, TAKTIK_VORRAT: { 2: 2, 3: 2, 4: 4, 5: 4, 6: 4 }, RUNDEN: { 2: 6, 3: 6, 4: 6, 5: 5, 6: 5 },
   MINDESTPREIS: { Amateur: 0, Jungprofi: 10, "Leistungsträger": 20, "Schlüsselspieler": 30, Star: 50 }
@@ -269,7 +269,7 @@ class Saison {
     const rs = new Map(this.teams.map(t => [t, { lizenz: false, fitness: false, picks: 0, aktionen: 0 }]));
     this.rs = rs;
     this.ziel_runde = new Set(); this.gekauft = new Set(); this.auktionen = new Map();
-    this.fit_vorrat = Math.min(R.FIT_VORRAT_MAX, (this.fit_vorrat || 0) + this.n + 1);   // Version 12: jede Runde Spieleranzahl + 1, höchstens 10
+    this.fit_vorrat = (this.fit_vorrat || 0) + this.n;   // Version 20: jede Runde Spieleranzahl, ohne Höchstgrenze
     const aktiv = this.reihenfolge.slice(); this.aktiv = aktiv; this.gepasst = new Set();
     while (aktiv.length) {
       for (const t of this.reihenfolge) {
