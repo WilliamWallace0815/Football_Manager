@@ -6,8 +6,8 @@
 <title>Matchplan – Rechtliches</title>
 <meta name="theme-color" content="#343436">
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="schrift.css?v=18">
-<link rel="stylesheet" href="stil.css?v=18b">
+<link rel="stylesheet" href="schrift.css?v=21">
+<link rel="stylesheet" href="stil.css?v=21">
 <style>
 .recht h2{margin:22px 0 6px}.recht h2:first-child{margin-top:0}.recht p,.recht li{line-height:1.55}.recht ul{padding-left:20px}
 </style>
@@ -19,7 +19,7 @@
 </div></header>
 <div id="testhinweis" class="testhinweis"></div>
 <main id="recht"><div class="band"><div class="wrap">Lädt … / Loading …</div></div></main>
-<script src="sprache.js?v=18"></script>
+<script src="sprache.js?v=21"></script>
 <script>
 (function () {
   const T = self.FMT;
@@ -77,7 +77,7 @@
     document.documentElement.lang = T.sprache;
     document.title = "Matchplan – " + x.titel;
     document.getElementById("untertitel").textContent = x.titel;
-    document.getElementById("copyright").innerHTML = `© 2026 Wilhelm Wallinger · ${T.sprache === "en" ? "Contact" : "Kontakt"}: <a href="mailto:${adr}">${adr}</a>`;
+    document.getElementById("copyright").innerHTML = `© 2026 Wilhelm Wallinger · ${T.sprache === "en" ? "Your feedback directly to" : "Dein Feedback direkt an"} <a href="mailto:${adr}">${adr}</a>`;
     document.getElementById("testhinweis").innerHTML = T.sprache === "en"
       ? "<b>Test version</b> · All rights reserved · Please do not share"
       : "<b>Testversion</b> · Alle Rechte vorbehalten · Weitergabe nicht erlaubt";

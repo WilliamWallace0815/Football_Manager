@@ -1,4 +1,4 @@
-/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 18 */
+/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 19 */
 {
 const FM = self.FM; FM.init(self.DECK);
 const FS = self.FS, T = self.FMT, L = T.L;
@@ -577,7 +577,7 @@ function zeigeStart() {
       <div class="grid3">
       <section class="panel startbox"><h3>${L("Regeln", "Rules")}</h3><p>${L("Die kompletten Spielregeln zum Nachlesen.", "The full rules of the game to read.")}</p><div class="zeile"><button data-act="regeln">${L("Spielregeln öffnen", "Open the rules")}</button></div></section>
       <section class="panel startbox"><h3>Tutorial</h3><p>${L("Neu hier? Schritt für Schritt durch Match, Runde und Management-Phase, am Ende spielst du ein Übungs-Duell.", "New here? Step by step through the match, a round and the management phase, ending with a practice duel.")}</p><div class="zeile"><button data-act="tutorial">${L("Tutorial starten", "Start tutorial")}</button></div></section>
-      <section class="panel startbox"><h3>Blog</h3><p>${L("Neuigkeiten und Änderungen am Spiel.", "News and changes to the game.")}</p><div class="zeile"><a class="knopf" href="blog.html">${L("Zum Blog", "Go to the blog")}</a></div></section>
+      <section class="panel startbox"><h3>Game-Engine Updates</h3><p>${L("Alle Versionen der Spielregeln und was sich am Spiel geändert hat.", "Every version of the rules and what changed in the game.")}</p><div class="zeile"><a class="knopf" href="blog.html">${L("Updates ansehen", "See the updates")}</a></div></section>
       </div></section>
     </div></div>`;
 }
@@ -851,9 +851,10 @@ function zeigeZuschauen() {
     <div style="display:grid;gap:18px">${d.namen.map(n => NET.hostWartenHTML({ wer: n })).join("")}${sp ? `<section class="panel"><h3>${L("Tabelle", "Table")}</h3>${tabelleHTML()}${torschuetzenHTML()}</section>` : ""}</div></div></div>`;
 }
 
-// ---------------------------------------------------------------- Hintergrundmusik: beim Laden immer aus, die Datei wird erst beim ersten Einschalten geholt
+// ---------------------------------------------------------------- Hintergrundmusik: beim Laden immer aus, die Datei wird erst beim ersten Einschalten geholt.
+// Der Knopf nennt, was ein Klick bewirkt (Wunsch vom 31.12.): bei Stille „Musik an“, bei laufender Musik „Musik aus“.
 let musik = null, musikAn = false;
-const musikHTML = () => `<span class="musik"><button class="klein" data-act="musik" aria-pressed="${musikAn}">${musikAn ? "🔊 " + L("Musik an", "Music on") : "🔇 " + L("Musik aus", "Music off")}</button><small lang="en">remember Manchester United the double, 1995</small></span>`;
+const musikHTML = () => `<span class="musik"><button class="klein" data-act="musik">${musikAn ? "🔇 " + L("Musik aus", "Music off") : "🔊 " + L("Musik an", "Music on")}</button><small lang="en">Tribute to Baggio and Manchester United the Double, 1995 by Krisalis Software</small></span>`;
 function musikSchalten() {
   if (musikAn) { musikAn = false; musik.pause(); return render(); }
   if (!musik) { musik = new Audio("musik.mp3?v=19"); musik.loop = true; musik.volume = 0.5; }
@@ -868,7 +869,7 @@ function render() {
   kopfknoepfe.innerHTML = musikHTML() + sprachKnopf + `<button class="klein" data-act="regeln">${L("Regeln", "Rules")}</button>` + (s === "start" ? "" : NET.aktiv() ? NET.kopfHTML() : s === "match" && kontext.modus === "frei" ? knopf("abbrechen", L("Match beenden", "End match")) : knopf("menue", L("Hauptmenü", "Main menu")));
   copyrightZeigen();
   planzeileZeigen(s);
-  document.getElementById("untertitel").textContent = L("Regelstand Version 18", "Rules version 18") + " · Online-Stand 20";
+  document.getElementById("untertitel").textContent = L("Regelstand Version 19", "Rules version 19") + " · Online-Stand 21";
   document.title = L("Matchplan – der Fussballmanager", "Matchplan – The Football Manager"); document.getElementById("titel").innerHTML = `Matchplan <span>${L("der Fussballmanager", "The Football Manager")}</span>`;
   const leiste = document.querySelector(".mrechts"), rollte = leiste ? leiste.scrollTop : 0;
   if (s === "start") zeigeStart(); else if (s === "setup") zeigeSetup(); else if (s === "aufst") zeigeAufstellung();
@@ -1043,7 +1044,7 @@ const NET = self.FM_ONLINE({
 function copyrightZeigen() {
   const el = document.getElementById("copyright"); if (!el) return;
   const adr = ["WWallinger", "gmx.at"].join("@");
-  el.innerHTML = `© 2026 Wilhelm Wallinger · ${L("Kontakt", "Contact")}: <a href="mailto:${adr}">${adr}</a>`;
+  el.innerHTML = `© 2026 Wilhelm Wallinger · ${L("Dein Feedback direkt an", "Your feedback directly to")} <a href="mailto:${adr}">${adr}</a>`;
   const th = document.getElementById("testhinweis");
   if (th) th.innerHTML = L(`<b>Testversion</b> · Alle Rechte vorbehalten · Weitergabe nicht erlaubt · <a href="rechtliches.html">Rechtliches</a>`, `<b>Test version</b> · All rights reserved · Please do not share · <a href="rechtliches.html">Legal notice</a>`);
 }

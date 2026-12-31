@@ -3,24 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Matchplan – Blog</title>
+<title>Matchplan – Game-Engine Updates</title>
 <meta name="theme-color" content="#343436">
-<link rel="stylesheet" href="schrift.css?v=18">
-<link rel="stylesheet" href="stil.css?v=18b">
+<link rel="stylesheet" href="schrift.css?v=21">
+<link rel="stylesheet" href="stil.css?v=21">
 <style>
 .beitrag{margin-bottom:18px}.beitrag h2{margin:0 0 4px}.beitrag .datum{color:var(--l2);font-size:14px;margin-bottom:10px}
-.beitrag li{margin:4px 0}
+.beitrag li{margin:4px 0;line-height:1.5}.beitrag ul{margin:0;padding-left:20px;max-width:80ch}
+.uebersicht{margin-bottom:22px}.uebersicht p{margin:0 0 12px;max-width:70ch}.uebersicht nav{display:flex;flex-wrap:wrap;gap:8px}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <div><h1 id="titel">Matchplan</h1><p id="untertitel">Blog</p><p id="copyright" class="copy"></p></div>
+  <div><h1 id="titel">Matchplan</h1><p id="untertitel">Game-Engine Updates</p><p id="copyright" class="copy"></p></div>
   <div class="zeile" id="kopfknoepfe"></div>
 </div></header>
 <div id="testhinweis" class="testhinweis"></div>
 <main id="blog"><div class="band"><div class="wrap">Lädt … / Loading …</div></div></main>
-<script src="sprache.js?v=18"></script>
-<script src="blog.js?v=18"></script>
+<script src="sprache.js?v=21"></script>
+<script src="blog.js?v=21"></script>
 <script>
 (function () {
   const T = self.FMT, L = (de, en) => (T.sprache === "en" ? en : de);
@@ -29,15 +30,15 @@
   function zeigen() {
     document.documentElement.lang = T.sprache;
     const adr = ["WWallinger", "gmx.at"].join("@");
-    document.getElementById("copyright").innerHTML = `© 2026 Wilhelm Wallinger · ${L("Kontakt", "Contact")}: <a href="mailto:${adr}">${adr}</a>`;
+    document.getElementById("copyright").innerHTML = `© 2026 Wilhelm Wallinger · ${L("Dein Feedback direkt an", "Your feedback directly to")} <a href="mailto:${adr}">${adr}</a>`;
     document.getElementById("testhinweis").innerHTML = L(`<b>Testversion</b> · Alle Rechte vorbehalten · Weitergabe nicht erlaubt · <a href="rechtliches.html">Rechtliches</a>`, `<b>Test version</b> · All rights reserved · Please do not share · <a href="rechtliches.html">Legal notice</a>`);
     document.getElementById("kopfknoepfe").innerHTML =
       `<button class="klein" id="sprache">${T.sprache === "en" ? "🇩🇪 Deutsch" : "🇬🇧 English"}</button><a class="knopf" href="index.html">${L("Zum Spiel", "Back to the game")}</a>`;
     const posts = (self.BLOG.beitraege || []).slice().sort((a, b) => b.datum.localeCompare(a.datum));
-    document.getElementById("blog").innerHTML = `<div class="band"><div class="wrap">` + (posts.map(p => {
+    document.getElementById("blog").innerHTML = `<div class="band"><div class="wrap">` + (posts.length ? `<div class="uebersicht"><h2>Game-Engine Updates</h2><p>${L("Alle Versionen der Spielregeln, die neueste zuerst. Hier stehen nur Änderungen, die das Spiel selbst betreffen.", "Every version of the rules, newest first. Only changes that affect the game itself are listed here.")}</p><nav aria-label="${L("Versionen", "Versions")}">${posts.map(p => `<a class="knopf klein" href="#${esc(p.id)}">${esc(((T.sprache === "en" && p.en) || p.de).titel.split(":")[0])}</a>`).join("")}</nav></div>` : "") + (posts.map(p => {
       const t = (T.sprache === "en" && p.en) || p.de;
-      return `<article class="panel beitrag" id="${esc(p.id)}"><h2>${esc(t.titel)}</h2><div class="datum">${datum(p.datum)}</div>${t.text}</article>`;
-    }).join("") || `<p>${L("Noch keine Beiträge.", "No posts yet.")}</p>`) + `</div></div>`;
+      return `<article class="panel beitrag" id="${esc(p.id)}"><h2>${esc(t.titel)}</h2><div class="datum">${datum(p.datum)}${p.stand ? ` · ${L("ab Online-Stand", "from online build")} ${p.stand}` : ""}</div>${t.text.replace(/\d-\d-\d/g, x => `<span style="white-space:nowrap">${x}</span>`)}</article>`;
+    }).join("") || `<p>${L("Noch keine Einträge.", "No entries yet.")}</p>`) + `</div></div>`;
     document.getElementById("sprache").onclick = () => { T.setzen(T.sprache === "en" ? "de" : "en"); zeigen(); };
   }
   zeigen();
