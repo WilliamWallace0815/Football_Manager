@@ -224,7 +224,7 @@ function anAlleAusser(ausser, baue) { for (const [name, cid] of Object.entries(H
 
 // --- Saison
 function fallbackSaison(q) {
-  if (q.art === "aufstellung") return () => FM.kiAufstellung(q.t.kader.filter(b => !q.t.gesperrt.includes(b.id)));
+  if (q.art === "aufstellung") return () => FM.kiAufstellung(q.t.kader.filter(b => !q.t.gesperrt.includes(b.id)), FM.aufMax(q.t));
   if (q.art === "matchen") return () => false;
   if (q.art === "sponsor") return () => "fix";
   if (q.art === "rundenende") return () => true;
@@ -236,7 +236,7 @@ function pruefeSaison(q) {
     a = deser(a, sp.teams);
     if (q.art === "aufstellung") {
       const erlaubt = q.t.kader.filter(b => !q.t.gesperrt.includes(b.id));
-      if (!Array.isArray(a) || !a.length || a.length > FM.AN.HAND_MAX_BALLER || a.some(b => !erlaubt.includes(b)) || new Set(a).size !== a.length) return FM.kiAufstellung(erlaubt);
+      if (!Array.isArray(a) || !a.length || a.length > FM.aufMax(q.t) || a.some(b => !erlaubt.includes(b)) || new Set(a).size !== a.length) return FM.kiAufstellung(erlaubt, FM.aufMax(q.t));
     }
     if (q.art === "sofort" && a !== null && typeof a !== "number") return null;
     if (q.art === "voll" && !(a && q.t.kader.includes(a))) return null;
@@ -304,13 +304,11 @@ function matchFrage(req, lokal) {
   return frage(cidVon(m.teams[s]), matchNachricht(s, "frage", { req: ser(req) }), () => C.kiAntwort(req, false), a => {
     a = deser(a);
     const { m: mm } = g();
-    if (req.art === "legen") { const z = { baller: (a && a.baller || []).filter(Boolean), liegen: a && a.liegen || null, skill: a && a.skill || null }; if (a && a.linie && mm.letzte[s].includes(a.linie)) z.linie = a.linie; return mm.zug_ok(s, z) ? z : FM.faustregel(s, mm, req.info); }
-    if (req.art === "hzkader") return mm.hzkader_ok(s, a) ? a : FM.antwortFaust(mm, req);
+    if (req.art === "legen") { const z = { baller: (a && a.baller || []).filter(Boolean), liegen: a && a.liegen || null, skill: a && a.skill || null, eng: !!(a && a.eng) }; if (a && a.linie && mm.letzte[s].includes(a.linie)) z.linie = a.linie; return mm.zug_ok(s, z) ? z : FM.faustregel(s, mm, req.info); }
     if (req.art === "halbzeit") return mm.halbzeit_ok(s, a) ? a : FM.antwortFaust(mm, req);
     if (req.art === "taktik") return req.opts.includes(a) ? a : null;
     if (req.art === "abwerfen") return mm.hand_b[s].includes(a) ? a : FM.antwortFaust(mm, req);
     if (req.art === "zurueck") return mm.letzte[s].includes(a) ? a : FM.antwortFaust(mm, req);
-    if (req.art === "aufnehmen") return mm.bank[s].includes(a) ? a : FM.antwortFaust(mm, req);
     return a;
   });
 }

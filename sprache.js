@@ -13,7 +13,7 @@ const EN = {
   lizenz: ["Hobby Coach", "C Licence", "B Licence", "A Licence"],
   profil: { Defensiv: "Defensive", Ausgewogen: "Balanced", Offensiv: "Offensive" },
   taktik: {
-    "Frische Kräfte": "Fresh Legs", "Raumdeckung": "Zonal Marking", "Manndeckung": "Man Marking",
+    "Räume eng machen": "Close Down Space", "Raumdeckung": "Zonal Marking", "Manndeckung": "Man Marking",
     "Mittelfeld überbrücken": "Bypass Midfield", "Von hinten Spiel schnell machen": "Quick Build-up", "Flügelspiel": "Wing Play",
     "Gegenpressing": "Counter-press", "Bilderbuch-Konter": "Textbook Counter", "Positionen rotieren": "Rotate Positions",
     "Schnell hinter den Ball": "Track Back"
@@ -38,7 +38,7 @@ const DE = {
 };
 const TK_TEXT = {
   de: {
-    "Frische Kräfte": "Nach Sieg oder Niederlage: Einen Baller von der Bank auf die Hand nehmen.",
+    "Räume eng machen": "Jederzeit, offen bei der Ansage: Lässt du einen Baller per Fitness-Marker liegen, verliert er in diesem Duell nichts. Nach dem Duell darfst du noch ein Modul spielen.",
     "Raumdeckung": "Nach Sieg oder Niederlage: Der Gegner wirft einen Baller seiner Wahl von der Hand ab.",
     "Manndeckung": "Nach Sieg oder Niederlage: Du legst einen eigenen Baller deiner Wahl ab und ziehst verdeckt einen aus der Hand des Gegners. Beide sind aus dem Spiel.",
     "Mittelfeld überbrücken": "Nach Sieg in der eigenen Zone: Ball direkt in die gegnerische Zone.",
@@ -50,7 +50,7 @@ const TK_TEXT = {
     "Schnell hinter den Ball": "Nach Niederlage: Ein gerade gespielter Baller deiner Wahl geht zurück auf die Hand."
   },
   en: {
-    "Frische Kräfte": "After a win or a loss: take one player from the bench into your hand.",
+    "Räume eng machen": "Any time, openly when announcing: if you keep a player on with a fitness token, they lose nothing in this duel. You may still play another tactic after the duel.",
     "Raumdeckung": "After a win or a loss: your opponent discards one player of their choice from their hand.",
     "Manndeckung": "After a win or a loss: you discard one of your own players and draw one face down from your opponent's hand. Both are out of the game.",
     "Mittelfeld überbrücken": "After a win in your own zone: the ball goes straight into the opponent's zone.",
@@ -65,7 +65,7 @@ const TK_TEXT = {
 const SK_TEXT = {
   de: {
     "Unhaltbarer": "+1 Würfel",
-    "Linienklärung": "Verteidiger klärt auf der Linie: + Verteidigungswert − 4 eines zuletzt gespielten Ballers deiner Wahl, nur nach verlorenem Duell. Misslingt es: Sperre wegen Torraubs",
+    "Linienklärung": "Verteidiger klärt auf der Linie: + voller Verteidigungswert eines zuletzt gespielten Ballers deiner Wahl, nur nach verlorenem Duell. Misslingt es: Sperre wegen Torraubs",
     "Grätsche letzter Mann": "+2 Würfel. Bei Niederlage Sperre: Rot als letzter Mann", "Sliding Tackling": "+1 Würfel",
     "Zidane-Doppelrolle": "+2 Würfel. Bei Niederlage fällt der Baller ein Match aus: Bänderzerrung",
     "Tödlicher Pass": "+1 Würfel, bei Sieg Ball direkt in den Strafraum, keine Taktik",
@@ -76,7 +76,7 @@ const SK_TEXT = {
   },
   en: {
     "Unhaltbarer": "+1 die",
-    "Linienklärung": "Defender clears off the line: + defence value − 4 of one player of your choice from the last duel, only after a lost duel. If it fails: suspension for denying a goal",
+    "Linienklärung": "Defender clears off the line: + full defence value of one player of your choice from the last duel, only after a lost duel. If it fails: suspension for denying a goal",
     "Grätsche letzter Mann": "+2 dice. If you lose: suspension, red card as last man", "Sliding Tackling": "+1 die",
     "Zidane-Doppelrolle": "+2 dice. If you lose, the player misses one match: ligament strain",
     "Tödlicher Pass": "+1 die; if you win, the ball goes straight into the penalty area, no tactics",

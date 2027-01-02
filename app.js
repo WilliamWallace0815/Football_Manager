@@ -1,4 +1,4 @@
-/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 20 */
+/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 21 */
 {
 const FM = self.FM; FM.init(self.DECK);
 const FS = self.FS, T = self.FMT, L = T.L;
@@ -17,8 +17,8 @@ const ALT_STAERKE = { "Einfach (Faustregel)": "einfach", "Stark (rechnet voraus)
 const staerkeTxt = x => { const k = STAERKE[x] ? x : ALT_STAERKE[x]; return k ? STAERKE[k].name() : (x || ""); };
 const PRESETS = {
   start: { name: () => L("Saisonstart", "Start of season"), typ: { Amateur: 11 }, lizenz: 0, nTk: 0, nSk: 1, fit: 0 },
-  mitte: { name: () => L("Saisonmitte", "Mid-season"), typ: { Amateur: 6, Jungprofi: 2, "Leistungsträger": 3, "Schlüsselspieler": 1 }, lizenz: 1, nTk: 2, nSk: 2, fit: 2 },
-  ende: { name: () => L("Saisonende", "End of season"), typ: { Amateur: 2, Jungprofi: 1, "Leistungsträger": 4, "Schlüsselspieler": 3, Star: 2 }, lizenz: 2, nTk: 4, nSk: 3, fit: 3 }
+  mitte: { name: () => L("Saisonmitte", "Mid-season"), typ: { Amateur: 6, Jungprofi: 2, "Leistungsträger": 2, "Schlüsselspieler": 1 }, lizenz: 1, nTk: 2, nSk: 2, fit: 2 },
+  ende: { name: () => L("Saisonende", "End of season"), typ: { Amateur: 1, Jungprofi: 1, "Leistungsträger": 4, "Schlüsselspieler": 3, Star: 2 }, lizenz: 2, nTk: 4, nSk: 3, fit: 3 }
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -38,6 +38,7 @@ let setup = lesenLS("fm_setup") || null;
 let ui = { seite: "start" }, m = null, ich = 0, log = [], aufst = null, aufstKtx = null, kontext = { modus: "frei", kiLabel: "" };
 let meinVerein = null;          // Name des eigenen Vereins in der Saison
 let fernSeiten = new Set();     // Match-Seiten, die ein Mitspieler über das Netz spielt (nur beim Gastgeber)
+const aufstMax = () => aufstKtx ? aufstKtx.max : AN.HAND_MAX_BALLER;
 const aufstKader = () => aufstKtx ? aufstKtx.kader : setup.teams[0].kader.map(id => B[id]);
 function neuesTeam(name, preset, andere) {
   const t = { name, preset, kader: [], lizenz: 0, profil: 1, taktiken: [], skills: {}, fitness: 0 };
@@ -67,6 +68,9 @@ if (!setup) {
   setup.teams[1] = neuesTeam("Kelbrook Rovers", "mitte", setup.teams[0].kader);
 }
 
+// Gespeicherte Teams aus älteren Regelständen anpassen: Kader höchstens 11, entfallenes Modul ersetzen
+for (const t of setup.teams) { while (t.kader.length > FS.kaderMax()) t.kader.pop(); t.taktiken = FM.taktikNeu(t.taktiken); }
+
 // ---------------------------------------------------------------- Karten-HTML
 // Wappen: In der Saison nach der Reihenfolge der Vereine, damit es auf allen Geräten gleich ist
 function vNr(name) {
@@ -83,13 +87,13 @@ const twTxt = b => (b.tw ? " · " + L("TW", "GK") : "");
 
 // ---------------------------------------------------------------- Spielvariante: Standard-Match oder Kennervariante (Test)
 const VARIANTEN = {
-  standard: { name: () => L("Standard-Match", "Standard match"), txt: () => L("Jeder Baller spielt einmal pro Match. Kader bis 12 Baller. Es gelten die normalen Regeln.", "Every player is played once per match. Squads of up to 12 players. The normal rules apply.") },
-  kenner: { name: () => L("Kennervariante (Test!)", "Expert variant (test!)"), txt: () => L("Zwei Halbzeiten mit bis zu 11 Ballern, Kader bis 13. Wer in der 1. Halbzeit gesperrt wird, fehlt schon in der 2. Skill-Moves und Taktiken gelten nur einmal im ganzen Match. Zu Beginn der 2. Halbzeit wählst du deine ersten 6 Karten selbst aus.", "Two halves with up to 11 players, squads of up to 13. Anyone suspended in the first half already misses the second. Skill moves and tactics can be used only once in the whole match. At the start of the second half you choose your first 6 cards yourself.") }
+  standard: { name: () => L("Standard-Match", "Standard match"), txt: () => L("Jeder Baller spielt einmal pro Match. Kader bis 11 Baller. Es gelten die normalen Regeln.", "Every player is played once per match. Squads of up to 11 players. The normal rules apply.") },
+  kenner: { name: () => L("Kennervariante (Test!)", "Expert variant (test!)"), txt: () => L("Zwei Halbzeiten mit deinen bis zu 11 Ballern. Wer in der 1. Halbzeit gesperrt wird, fehlt schon in der 2. Skill-Moves und Taktiken gelten nur einmal im ganzen Match. Zu Beginn der 2. Halbzeit wählst du deine ersten 6 Karten selbst aus.", "Two halves with your up to 11 players. Anyone suspended in the first half already misses the second. Skill moves and tactics can be used only once in the whole match. At the start of the second half you choose your first 6 cards yourself.") }
 };
 const varianteVon = x => (x && x.variante === "kenner" ? "kenner" : "standard");
 const variantenWahl = (x, act) => `<section class="panel variante"><h3>${L("Welches Match willst du spielen?", "Which match do you want to play?")}</h3><div class="varwahl">${Object.entries(VARIANTEN).map(([k, v]) => { const an = varianteVon(x) === k; return `<button data-act="${act}" data-n="${k}" class="${an ? "sel" : ""}" aria-pressed="${an}"><b>${an ? "● " : "○ "}${v.name()}</b><span>${v.txt()}</span></button>`; }).join("")}</div></section>`;
 const kennerTxt = () => L("Kennervariante", "Expert variant");
-const freiMax = () => FS.kaderMax(varianteVon(setup));
+const freiMax = () => FS.kaderMax();
 
 // ---------------------------------------------------------------- Setup (freies Match)
 function teamPanel(i) {
@@ -135,14 +139,14 @@ function zeigeSetup() {
 // ---------------------------------------------------------------- Aufstellung
 function zeigeAufstellung() {
   const kader = aufstKader();
-  if (!aufst) aufst = FM.kiAufstellung(kader).map(b => b.id);
+  if (!aufst) aufst = FM.kiAufstellung(kader, aufstMax()).map(b => b.id);
   const sort = kader.slice().sort((a, b) => (b.tw - a.tw) || FM.feldwert(b) - FM.feldwert(a));
   const fertig = aufstKtx && !ui.sAntwort;
   const planT = aufstKtx ? ichT() : teamsFuerMatch()[setup.ichHeim ? 0 : 1];
   app.innerHTML = `<div class="mlay"><div class="mlinks"><section class="panel oben">
-    <div class="zeile" style="justify-content:space-between;margin-bottom:12px"><div style="flex:1 1 420px"><h2>${L("Aufstellung", "Line-up")}: ${aufst.length} ${L("von höchstens", "of at most")} ${AN.HAND_MAX_BALLER}</h2>
-      <div class="mute">${L("Tippe Baller an, um sie in den Spieltagskader zu nehmen oder herauszunehmen. Wer nicht dabei ist, sitzt auf der Bank (für „Frische Kräfte“).", "Tap players to put them in or take them out of the matchday squad. Anyone left out sits on the bench (for “Fresh Legs”).")}${(aufstKtx ? varianteVon(sp) : varianteVon(setup)) === "kenner" ? ` <b>${L("Kennervariante: Diese Baller spielen beide Halbzeiten, außer jemand wird gesperrt oder du tauschst per Frische Kräfte.", "Expert variant: these players play both halves, unless someone is suspended or you change the line-up with Fresh Legs.")}</b>` : ""}</div></div>
-      ${aufstKtx ? `<div class="hinweis">${L("Gegner", "Opponent")}: <b>${esc(aufstKtx.gegner.name)}</b> · ${aufstKtx.heim ? L("du spielst Heim", "you play at home") : L("du spielst auswärts", "you play away")}${aufstKtx.gesperrt.length ? " · " + L("gesperrt", "suspended") + ": " + esc(aufstKtx.gesperrt.map(b => b.name).join(", ")) : ""}</div>` : ""}
+    <div class="zeile" style="justify-content:space-between;margin-bottom:12px"><div style="flex:1 1 420px"><h2>${L("Aufstellung", "Line-up")}: ${aufst.length} ${L("von höchstens", "of at most")} ${aufstMax()}</h2>
+      <div class="mute">${L("Tippe Baller an, um sie in den Spieltagskader zu nehmen oder herauszunehmen. Wer nicht dabei ist, spielt in diesem Match nicht mit.", "Tap players to put them in or take them out of the matchday squad. Anyone left out does not play in this match.")}${(aufstKtx ? varianteVon(sp) : varianteVon(setup)) === "kenner" ? ` <b>${L("Kennervariante: Diese Baller spielen beide Halbzeiten, außer jemand wird gesperrt.", "Expert variant: these players play both halves, unless someone is suspended.")}</b>` : ""}</div></div>
+      ${aufstKtx ? `<div class="hinweis">${L("Gegner", "Opponent")}: <b>${esc(aufstKtx.gegner.name)}</b> · ${aufstKtx.heim ? L("du spielst Heim", "you play at home") : L("du spielst auswärts", "you play away")}${aufstKtx.gesperrt.length ? " · " + L("gesperrt", "suspended") + ": " + esc(aufstKtx.gesperrt.map(b => b.name).join(", ")) : ""}${aufstMax() < AN.HAND_MAX_BALLER ? `<br>${L(`Wegen Sperren aus dem letzten Match darfst du höchstens <b>${aufstMax()} Baller</b> aufstellen.`, `Because of suspensions from the last match you may field at most <b>${aufstMax()} players</b>.`)}` : ""}</div>` : ""}
       <div class="zeile">${aufstKtx ? "" : `<button data-act="zurSetup">${L("Zurück", "Back")}</button>`}<button data-act="vorschlag">${L("KI-Vorschlag", "AI suggestion")}</button><button class="haupt" data-act="${aufstKtx ? "s-anpfiff" : "anpfiff"}" ${aufst.length && !fertig ? "" : "disabled"}>${fertig ? L("Warte auf den Gegner …", "Waiting for your opponent …") : L("Anpfiff", "Kick-off")}</button></div></div>
     <div class="hand">${sort.map(b => karteHTML(b, null, { act: "aufst", sel: aufst.includes(b.id) })).join("")}</div>
   </section></div>${planHTML(planT, false)}</div>`;
@@ -185,7 +189,7 @@ const ort = (p, nm) => { nm = nm || mNamen(); return [L("Strafraum ", "Penalty a
 function zugText(z, s, r) {
   if (!z || (!(z.baller || []).length && !z.liegen)) return L("nichts (keine Baller mehr)", "nothing (no players left)");
   const teile = (z.baller || []).map(b => `${b.name} (${b[r]})`);
-  if (z.liegen) teile.push(`${z.liegen.name} ${L("liegend", "kept on")} (${z.liegen[r]} − ${L("Fitness", "fitness")})`);
+  if (z.liegen) teile.push(`${z.liegen.name} ${L("liegend", "kept on")} (${z.liegen[r]}${z.eng ? ` ${L("ohne Abzug", "no reduction")}, ${TN(FM.ENG)}` : ` − ${L("Fitness", "fitness")}`})`);
   return teile.join(" + ") + (z.skill ? ` ${L("mit", "with")} ${SN(z.skill)}` : "");
 }
 // Text für den Spielverlauf. nm = Vereinsnamen [Heim, Gast]
@@ -209,7 +213,6 @@ function evText(ev, nm) {
   if (ev.abpraller) t += L(" Abpraller: Der Ball bleibt im Strafraum.", " Rebound: the ball stays in the penalty area.");
   if (ev.manndeckung) t += L(` Manndeckung: ${N(ev.manndeckung.s)} legt ${ev.manndeckung.eigen.name} ab, ${N(1 - ev.manndeckung.s)} verliert ${ev.manndeckung.geg.name}.`, ` Man marking: ${N(ev.manndeckung.s)} discards ${ev.manndeckung.eigen.name}, ${N(1 - ev.manndeckung.s)} loses ${ev.manndeckung.geg.name}.`);
   if (ev.abgeworfen) t += L(` ${N(ev.abgeworfen.s)} wirft ${ev.abgeworfen.b.name} ab.`, ` ${N(ev.abgeworfen.s)} discards ${ev.abgeworfen.b.name}.`);
-  if (ev.aufgenommen) t += L(` ${N(ev.aufgenommen.s)} nimmt ${ev.aufgenommen.b.name} auf.`, ` ${N(ev.aufgenommen.s)} brings on ${ev.aufgenommen.b.name}.`);
   if (ev.zurueck) t += L(` ${ev.zurueck.b.name} zurück auf die Hand.`, ` ${ev.zurueck.b.name} back to the hand.`);
   for (const s of [0, 1]) if (ev.sperren && ev.sperren[s].length) t += ev.hz1 ? L(` Gesperrt für die 2. Halbzeit und das nächste Match: ${ev.sperren[s].map(b => b.name).join(", ")}.`, ` Suspended for the second half and the next match: ${ev.sperren[s].map(b => b.name).join(", ")}.`) : L(` Gesperrt fürs nächste Match: ${ev.sperren[s].map(b => b.name).join(", ")}.`, ` Suspended for the next match: ${ev.sperren[s].map(b => b.name).join(", ")}.`);
   if (ev.tore) t += ` ${L("Stand", "Score")} ${ev.tore.join(":")}, ${L("Ball", "ball")}: ${ort(ev.pos, nm)}.`;
@@ -257,7 +260,7 @@ async function schleife() {
 function warteWeiter() { return new Promise(res => { ui.resolve = () => { ui.resolve = null; res(); }; }); }
 function mensch(req) {
   return new Promise(res => {
-    ui.req = req; ui.phase = req.art; ui.sel = { baller: [], liegen: null, skill: null }; ui.fehler = ""; ui.tipp = null;
+    ui.req = req; ui.phase = req.art; ui.sel = { baller: [], liegen: null, skill: null, eng: false }; ui.fehler = ""; ui.tipp = null;
     ui.antwort = a => { ui.req = null; ui.antwort = null; res(a); };
     render();
   });
@@ -350,13 +353,14 @@ function planHTML(t, live) {
   const ph = live ? ui.phase : "", req = live ? ui.req : null, rp = live ? FM.rel(ich, m.pos) : 0;
   const passt = n => {
     const d = TK[n]; if (ph !== "legen" || rest <= 0 || weg.includes(n)) return "";
+    if (d.effekt === "eng") return m.eng_moeglich(ich) ? `<b style="color:var(--blau)">● ${ui.sel.eng ? L("gewählt", "selected") : L("jetzt möglich", "possible now")}</b>` : "";
     if ((d.ort === "eig_strafraum" && rp !== 0) || (d.ort === "eig_zone" && rp !== 1) || (d.ort === "mitte" && rp !== 2) || (d.ort === "nicht_strafraum" && (rp === 0 || rp === 4))) return "";
-    if (d.effekt === "aufnehmen" && !m.bank[ich].length) return L("Bank ist leer", "Bench is empty");
     return `<b style="color:var(--blau)">● ${d.wann === "sieg" ? L("hier möglich bei Sieg", "possible here if you win") : d.wann === "niederlage" ? L("hier möglich bei Niederlage", "possible here if you lose") : L("hier möglich", "possible here")}</b>`;
   };
+  const engDa = n => TK[n].effekt === "eng" && ph === "legen" && !!ui.antwort && m.eng_moeglich(ich);
   const wahl = n => ph === "taktik" && req && ui.antwort && req.opts.includes(n);
   const tks = Object.keys(TK).filter(n => t.taktiken.includes(n)).sort((a, b) => weg.includes(a) - weg.includes(b) || wahl(b) - wahl(a) || !!passt(b) - !!passt(a));
-  const chips = tks.map(n => GR.chip(n, { knapp: !lang, titel: T.tkText(n), weg: weg.includes(n), jetzt: wahl(n), act: wahl(n) ? "tkwahl" : "", aus: live && !weg.includes(n) && (rest <= 0 || TK[n].lizenz > t.lizenz), fuss: wahl(n) ? `<b style="color:var(--blau)">${L("Jetzt spielen", "Play now")}</b>` : passt(n) })).join("");
+  const chips = tks.map(n => GR.chip(n, { knapp: !lang, titel: T.tkText(n), weg: weg.includes(n), jetzt: wahl(n) || engDa(n), act: wahl(n) ? "tkwahl" : engDa(n) ? "eng" : "", aus: live && !weg.includes(n) && (rest <= 0 || TK[n].lizenz > t.lizenz), fuss: wahl(n) ? `<b style="color:var(--blau)">${L("Jetzt spielen", "Play now")}</b>` : passt(n) })).join("");
   const da = live ? m.hand_s[ich] : t.skills, sk = ph === "legen" && req ? m.skills_moeglich(ich) : [];
   const gespielt = t.skills.slice(); for (const x of da) { const i = gespielt.indexOf(x); if (i >= 0) gespielt.splice(i, 1); }
   const skills = gruppiert(da).sort((a, b) => sk.includes(b[0]) - sk.includes(a[0])).map(([n, k]) => GR.skillzeile(n, { knapp: !lang, n: k, jetzt: sk.includes(n), act: sk.includes(n) ? "skill" : "", sel: !!req && ph === "legen" && ui.sel.skill === n })).join("")
@@ -373,23 +377,23 @@ function ankuendigung(req) {
   const rk = req.info ? GR.ruecken(req.info.anzahl) : "";
   if (req.zuerst) return L("Du nennst zuerst, wie viele Karten du legst.", "You announce first how many cards you play.");
   const i = req.info;
-  return L(`${esc(DerGegner())} hat zuerst gelegt: ${rk}<b>${i.anzahl} Karte${i.anzahl === 1 ? "" : "n"}</b> aus der Hand${i.liegen ? " und <b>einen liegenden Baller</b> (Fitness)" : ""}.`,
-    `${esc(DerGegner())} played first: ${rk}<b>${i.anzahl} card${i.anzahl === 1 ? "" : "s"}</b> from the hand${i.liegen ? " and <b>one player kept on</b> (fitness)" : ""}.`);
+  return L(`${esc(DerGegner())} hat zuerst gelegt: ${rk}<b>${i.anzahl} Karte${i.anzahl === 1 ? "" : "n"}</b> aus der Hand${i.liegen ? " und <b>einen liegenden Baller</b> (Fitness)" : ""}${i.eng ? `, mit <b>${TN(FM.ENG)}</b>: kein Abzug` : ""}.`,
+    `${esc(DerGegner())} played first: ${rk}<b>${i.anzahl} card${i.anzahl === 1 ? "" : "s"}</b> from the hand${i.liegen ? " and <b>one player kept on</b> (fitness)" : ""}${i.eng ? `, with <b>${TN(FM.ENG)}</b>: no reduction` : ""}.`);
 }
 function legenHTML() {
   const req = ui.req, s = ich, r = m.rolle(s), t = m.teams[s];
   const bon = FM.bonus(t, r), sel = ui.sel;
-  const lk = m.liegen_kandidaten(s), sk = m.skills_moeglich(s);
+  const engGeht = m.eng_moeglich(s), lk = m.liegen_kandidaten(s, engGeht), sk = m.skills_moeglich(s);
   const z = selZug();
   const n = FM.zugN(z);
   const klaert = !!(z.skill && SK[z.skill].linie), klFehlt = klaert && !z.linie;
-  const wert = n ? m._wert(s, z, r) + (z.linie ? Math.max(0, z.linie.V - 4) : 0) : 0;
+  const wert = n ? m._wert(s, z, r) + (z.linie ? z.linie.V : 0) : 0;
   const einzeln = m.erstes || r === "T" || r === "S";
   const hand = m.hand_b[s].map(b => karteHTML(b, r, { act: "wahl", sel: sel.baller.includes(b.id) })).join("");
-  const liegen = lk.length ? box(L("Liegen lassen", "Keep on the pitch"), `${L("1 Fitness-Marker, noch", "1 fitness token, left:")} ${m.fit[s]}`, `<div class="hand">${lk.map(b => karteHTML(b, r, { act: "liegen", sel: sel.liegen === b.id, abzug: m.abzug(s, b), zusatz: L("liegt", "kept on") })).join("")}</div>`) : (m.kein_liegen && m.fit[s] > 0 && m.letzte[s].length ? box(L("Liegen lassen", "Keep on the pitch"), L("nicht erlaubt", "not allowed"), `<span class="mute">${L("Im letzten Duell wurde ein Feld überbrückt. Darum darf diesmal kein Baller liegen bleiben.", "A field was skipped in the last duel, so no player may be kept on this time.")}</span>`, "aus") : "");
+  const liegen = lk.length ? box(L("Liegen lassen", "Keep on the pitch"), `${L("1 Fitness-Marker, noch", "1 fitness token, left:")} ${m.fit[s]}`, `${engGeht ? `<div class="zeile" style="margin-bottom:8px"><button data-act="eng" class="${sel.eng ? "sel haupt" : ""}" aria-pressed="${!!sel.eng}">${sel.eng ? "✓ " : ""}${TN(FM.ENG)}</button><span class="mute klein-t">${L("Taktik-Modul: Der liegende Baller verliert in diesem Duell nichts. Der Gegner erfährt es bei der Ansage.", "Tactic: the player kept on loses nothing in this duel. Your opponent is told when you announce.")}</span></div>` : ""}<div class="hand">${lk.map(b => karteHTML(b, r, { act: "liegen", sel: sel.liegen === b.id, abzug: m.abzug(s, b, sel.eng), zusatz: L("liegt", "kept on") })).join("")}</div>`) : (m.kein_liegen && m.fit[s] > 0 && m.letzte[s].length ? box(L("Liegen lassen", "Keep on the pitch"), L("nicht erlaubt", "not allowed"), `<span class="mute">${L("Im letzten Duell wurde ein Feld überbrückt. Darum darf diesmal kein Baller liegen bleiben.", "A field was skipped in the last duel, so no player may be kept on this time.")}</span>`, "aus") : "");
   const skills = sk.length ? box(L("Skill-Move dazulegen", "Add a skill move"), L("nur mit genau einem Baller", "only with exactly one player"), `<div class="hand">${sk.map(x => GR.skillkarte(x, { act: "skill", sel: sel.skill === x, n: m.hand_s[s].filter(y => y === x).length })).join("")}</div>`, "skill") : "";
-  const klaerer = klaert && m.letzte[s].length > 1 ? box(L("Wer klärt auf der Linie?", "Who clears off the line?"), L("Baller aus dem verlorenen Duell, zählt mit Verteidigung − 4. Misslingt es, ist er gesperrt.", "Player from the lost duel, counts defence − 4. If it fails, they are suspended."), `<div class="hand">${m.letzte[s].map(b => karteHTML(b, "V", { act: "linie", sel: z.linie === b, abzug: Math.min(4, b.V) })).join("")}</div>`, "skill") : "";
-  const vorschau = klFehlt ? `<b>${L("Wähle oben, wer auf der Linie klärt.", "Choose above who clears off the line.")}</b>` : n ? `${L("Dein Wert", "Your value")}: <b>${Math.max(0, wert)}</b>${z.skill === "Weitschuss" ? L(" (bei Sieg Weitschuss)", " (long shot if you win)") : ""}${wert <= 0 ? L(" (mit 0 gewinnst du nicht)", " (you cannot win with 0)") : ""}${bon ? ` (${L("inkl. Lizenzbonus", "incl. licence bonus")} +${bon})` : ""}${z.skill && SK[z.skill].wuerfel ? ` + ${SK[z.skill].wuerfel} ${plural(SK[z.skill].wuerfel, "Würfel", "Würfel", "die", "dice")}` : ""}${z.linie ? `<br>${L("Linienklärung", "Goal-line clearance")}: <b>${esc(z.linie.name)}</b> ${L("klärt mit V", "clears with D")} ${z.linie.V} − 4 = <b>+${Math.max(0, z.linie.V - 4)}</b>` : ""}` : L("Noch nichts gewählt.", "Nothing selected yet.");
+  const klaerer = klaert && m.letzte[s].length > 1 ? box(L("Wer klärt auf der Linie?", "Who clears off the line?"), L("Baller aus dem verlorenen Duell, zählt mit seiner vollen Verteidigung. Misslingt es, ist er gesperrt.", "Player from the lost duel, counts their full defence. If it fails, they are suspended."), `<div class="hand">${m.letzte[s].map(b => karteHTML(b, "V", { act: "linie", sel: z.linie === b })).join("")}</div>`, "skill") : "";
+  const vorschau = klFehlt ? `<b>${L("Wähle oben, wer auf der Linie klärt.", "Choose above who clears off the line.")}</b>` : n ? `${L("Dein Wert", "Your value")}: <b>${Math.max(0, wert)}</b>${z.skill === "Weitschuss" ? L(" (bei Sieg Weitschuss)", " (long shot if you win)") : ""}${wert <= 0 ? L(" (mit 0 gewinnst du nicht)", " (you cannot win with 0)") : ""}${bon ? ` (${L("inkl. Lizenzbonus", "incl. licence bonus")} +${bon})` : ""}${z.skill && SK[z.skill].wuerfel ? ` + ${SK[z.skill].wuerfel} ${plural(SK[z.skill].wuerfel, "Würfel", "Würfel", "die", "dice")}` : ""}${z.linie ? `<br>${L("Linienklärung", "Goal-line clearance")}: <b>${esc(z.linie.name)}</b> ${L("klärt mit V", "clears with D")} <b>+${z.linie.V}</b>` : ""}` : L("Noch nichts gewählt.", "Nothing selected yet.");
   return `<div class="aufgabe">${L("Du spielst", "You play")} ${RO(r)}${bon ? ` · ${L("Lizenzbonus", "licence bonus")} +${bon}` : ""}</div>
     <div class="hinweis">${ankuendigung(req)} ${einzeln ? L("Hier darf nur <b>ein</b> Baller gelegt werden.", "Only <b>one</b> player may be played here.") : L("Du darfst höchstens <b>2 Karten</b> legen: 2 Baller oder 1 Baller und 1 Skill-Move. Ein liegender Baller zählt mit.", "You may play at most <b>2 cards</b>: 2 players or 1 player and 1 skill move. A player kept on counts too.")}</div>
     ${klaerer}${box(L("Deine Hand", "Your hand"), einzeln ? L("genau ein Baller", "exactly one player") : L("ein oder zwei Baller", "one or two players"), `<div class="hand">${hand || `<span class="mute">${L("Keine Baller auf der Hand.", "No players in your hand.")}</span>`}</div>`, "hand-b")}
@@ -400,7 +404,7 @@ function legenHTML() {
 }
 function selZug() {
   const s = ui.sel;
-  const z = { baller: s.baller.map(id => B[id]).filter(b => m.hand_b[ich].includes(b)), liegen: s.liegen === null ? null : B[s.liegen], skill: s.skill };
+  const z = { baller: s.baller.map(id => B[id]).filter(b => m.hand_b[ich].includes(b)), liegen: s.liegen === null ? null : B[s.liegen], skill: s.skill, eng: !!s.eng && s.liegen !== null };
   if (s.skill && SK[s.skill].linie) { const l = m.letzte[ich]; z.linie = l.length === 1 ? l[0] : l.find(b => b.id === s.linie) || null; }
   return z;
 }
@@ -411,6 +415,7 @@ function zugFehler(z) {
   if (z.skill && n !== 1) return L("Ein Skill-Move geht nur mit genau einem Baller.", "A skill move only works with exactly one player.");
   if (z.skill && SK[z.skill].linie && !z.linie) return L("Wähle, wer auf der Linie klärt.", "Choose who clears off the line.");
   if (n + (z.skill ? 1 : 0) > 2) return L("Höchstens 2 Karten pro Duell (ein liegender Baller zählt mit).", "At most 2 cards per duel (a player kept on counts too).");
+  if (z.liegen && !z.eng && !m.liegen_kandidaten(s).includes(z.liegen)) return L(`Mit dem Abzug bleibt kein Wert über 0. Das geht nur mit „${TN(FM.ENG)}“.`, `The reduction leaves no value above 0. This only works with “${TN(FM.ENG)}”.`);
   if (!m.zug_ok(s, z)) return L("Dieser Zug ist nicht erlaubt.", "This move is not allowed.");
   return "";
 }
@@ -423,7 +428,7 @@ function ergebnisHTML() {
     const wf = ev.wuerfel ? ev.wuerfel[s] : [];
     const karten = [...(z.baller || []).map(b => karteHTML(b, r)), ...(z.liegen ? [karteHTML(z.liegen, null, { zusatz: L("liegt", "kept on") })] : []), ...(z.skill ? [GR.skillkarte(z.skill)] : [])].join("");
     return `<div class="${s ? "r" : ""}"><div class="cond" style="font-size:18px">${esc(Wer(s))} · ${RO(r)}</div><div class="gelegt">${karten}</div><div class="klein-t" style="margin-top:6px">${esc(zugText(z, s, r))}${bon && FM.zugN(z) ? ` · ${L("Bonus", "bonus")} +${bon}` : ""}</div>
-      ${wf.length ? `<div>${L("Würfel", "Dice")} ${wf.map(w => `<span class="wurf">${w}</span>`).join("")}</div>` : ""}${ev.linie && ev.linie.s === s ? `<div class="klein-t">${SN("Linienklärung")}: +${ev.linie.wert !== undefined ? ev.linie.wert : ev.linie.b.V} (${esc(ev.linie.b.name)}, ${L("Verteidigung − 4", "defence − 4")})</div>` : ""}</div>`;
+      ${wf.length ? `<div>${L("Würfel", "Dice")} ${wf.map(w => `<span class="wurf">${w}</span>`).join("")}</div>` : ""}${ev.linie && ev.linie.s === s ? `<div class="klein-t">${SN("Linienklärung")}: +${ev.linie.wert !== undefined ? ev.linie.wert : ev.linie.b.V} (${esc(ev.linie.b.name)}, ${L("Verteidigung", "defence")})</div>` : ""}</div>`;
   };
   const w = ev.werte || ["–", "–"];
   const vor = ui.vorDuell || { tore: [0, 0] };
@@ -442,7 +447,6 @@ function ergebnisHTML() {
   for (const x of (ev.taktiken || (ev.taktik ? [ev.taktik] : []))) txt += ` ${Wer(x.s)} ${V(x.s, "spielst", "spielt", "play", "plays")} ${TN(x.name)}.`;
   if (ev.manndeckung) { const md = ev.manndeckung; txt += L(` Manndeckung: ${Wer(md.s)} ${V(md.s, "legst", "legt", "", "")} ${md.eigen.name} ab und ${V(md.s, "ziehst", "zieht", "", "")} ${md.geg.name} aus der Hand von ${Wer(1 - md.s) === "Du" ? "dir" : Wer(1 - md.s)}. Beide sind aus dem Spiel.`, ` Man marking: ${Wer(md.s)} ${V(md.s, "", "", "discard", "discards")} ${md.eigen.name} and ${V(md.s, "", "", "draw", "draws")} ${md.geg.name} from ${md.s === ich ? gegnerName() + "'s" : "your"} hand. Both are out of the game.`); }
   if (ev.abgeworfen) txt += ` ${Wer(ev.abgeworfen.s)} ${V(ev.abgeworfen.s, "wirfst", "wirft", "discard", "discards")} ${ev.abgeworfen.b.name}${L(" ab", "")}.`;
-  if (ev.aufgenommen) txt += L(` ${Wer(ev.aufgenommen.s)} ${V(ev.aufgenommen.s, "nimmst", "nimmt", "", "")} ${ev.aufgenommen.b.name} von der Bank.`, ` ${Wer(ev.aufgenommen.s)} ${V(ev.aufgenommen.s, "", "", "bring", "brings")} ${ev.aufgenommen.b.name} off the bench.`);
   if (ev.zurueck) txt += L(` ${ev.zurueck.b.name} geht zurück auf die Hand.`, ` ${ev.zurueck.b.name} goes back to the hand.`);
   for (const s of [0, 1]) if (ev.sperren && ev.sperren[s].length) txt += L(` ${Wer(s)}: ${ev.sperren[s].map(b => b.name).join(", ")} ${ev.hz1 ? "für die 2. Halbzeit und das nächste Match" : "fürs nächste Match"} gesperrt.`, ` ${Wer(s)}: ${ev.sperren[s].map(b => b.name).join(", ")} suspended for ${ev.hz1 ? "the second half and the next match" : "the next match"}.`);
   if (ev.pos !== undefined) txt += ` ${L("Ball jetzt", "Ball now")}: ${ort(ev.pos)}.`;
@@ -459,34 +463,33 @@ function taktikHTML() {
     <div class="zeile" style="margin-top:8px"><button data-act="tkwahl" data-n="">${L("Keine Taktik spielen", "Play no tactic")}</button><button data-act="tipp">${L("Tipp", "Tip")}</button></div>${tippHTML()}`;
 }
 function auswahlHTML(art) {
-  const liste = art === "abwerfen" ? m.hand_b[ich] : art === "zurueck" ? m.letzte[ich] : m.bank[ich];
+  const liste = art === "abwerfen" ? m.hand_b[ich] : m.letzte[ich];
   const md = ui.req && ui.req.grund === "manndeckung";
   return `<div class="aufgabe">${art === "zurueck" ? L("Welcher gespielte Baller kommt zurück auf deine Hand?", "Which player you just played returns to your hand?") : md ? L(`Manndeckung: Wähle einen eigenen Baller zum Ablegen. Danach wird verdeckt einer aus der Hand von ${esc(gegnerMensch() ? gegnerName() : "der KI")} gezogen und ebenfalls abgelegt.`, `Man marking: choose one of your players to discard. Then one is drawn face down from ${esc(gegnerMensch() ? gegnerName() + "'s" : "the AI's")} hand and discarded too.`)
-    : art === "abwerfen" ? L(`Raumdeckung von ${esc(gegnerMensch() ? gegnerName() : "der KI")}: Wähle einen Baller zum Abwerfen.`, `Zonal marking by ${esc(gegnerMensch() ? gegnerName() : "the AI")}: choose a player to discard.`) : L("Frische Kräfte: Wähle einen Baller von der Bank.", "Fresh legs: choose a player from the bench.")}</div>
+    : art === "abwerfen" ? L(`Raumdeckung von ${esc(gegnerMensch() ? gegnerName() : "der KI")}: Wähle einen Baller zum Abwerfen.`, `Zonal marking by ${esc(gegnerMensch() ? gegnerName() : "the AI")}: choose a player to discard.`) : ""}</div>
     <div class="hand">${liste.map(b => karteHTML(b, null, { act: art })).join("")}</div>`;
 }
-// Kennervariante: zur Halbzeit auf höchstens 11 Baller reduzieren (art "hzkader"), dann die Startkarten für die 2. Halbzeit aussuchen (art "halbzeit")
+// Kennervariante: die Startkarten für die 2. Halbzeit aussuchen (art "halbzeit")
 const hzWahl = () => ui.sel.baller.map(id => B[id]);
-const hzListe = () => ui.req.art === "hzkader" ? ui.req.pool : m.elf[ich];
-const hzSoll = () => ui.req.art === "hzkader" ? ui.req.max : ui.req.anzahl;
-const hzOk = () => ui.req.art === "hzkader" ? m.hzkader_ok(ich, hzWahl()) : m.halbzeit_ok(ich, hzWahl());
+const hzListe = () => m.elf[ich];
+const hzSoll = () => ui.req.anzahl;
+const hzOk = () => m.halbzeit_ok(ich, hzWahl());
 function hzSperrenHTML() {
   return [ich, 1 - ich].filter(s => m.neue_sperren[s].length).map(s => {
-    const l = m.neue_sperren[s], namen = esc(l.map(i => B[i].name).join(", ")), max = m.hz_max(s);
-    return `<div class="hinweis"><b>${L("Gesperrt", "Suspended")} (${s === ich ? L("dein Verein", "your club") : esc(m.teams[s].name)}): ${namen}.</b> ${s === ich ? L(`Du spielst die 2. Halbzeit mit höchstens ${max} Ballern. Auch im nächsten Match ${l.length === 1 ? "fehlt er" : "fehlen sie"}.`, `You play the second half with at most ${max} players. ${l.length === 1 ? "He is" : "They are"} also out for the next match.`) : L(`Der Gegner spielt mit höchstens ${max} Ballern weiter.`, `Your opponent continues with at most ${max} players.`)}</div>`;
+    const l = m.neue_sperren[s], namen = esc(l.map(i => B[i].name).join(", ")), max = m.hz_pool(s).length;
+    return `<div class="hinweis"><b>${L("Gesperrt", "Suspended")} (${s === ich ? L("dein Verein", "your club") : esc(m.teams[s].name)}): ${namen}.</b> ${s === ich ? L(`Du spielst die 2. Halbzeit mit ${max} Ballern. Auch im nächsten Match ${l.length === 1 ? "fehlt er" : "fehlen sie"}.`, `You play the second half with ${max} players. ${l.length === 1 ? "He is" : "They are"} also out for the next match.`) : L(`Der Gegner spielt mit ${max} Ballern weiter.`, `Your opponent continues with ${max} players.`)}</div>`;
   }).join("");
 }
 function halbzeitHTML() {
-  const kd = ui.req.art === "hzkader", n = hzSoll(), sel = ui.sel.baller;
+  const n = hzSoll(), sel = ui.sel.baller;
   const liste = hzListe().slice().sort((a, b) => (b.tw - a.tw) || FM.feldwert(b) - FM.feldwert(a));
   return `<div class="torflash">${L("Halbzeit", "Half-time")} ${m.tore[0]}:${m.tore[1]}</div>
-    <div class="aufgabe" style="margin-top:12px">${kd ? L(`Welche ${n} Baller spielen die 2. Halbzeit?`, `Which ${n} players play the second half?`) : L(`Wähle deine ersten ${n} Karten für die 2. Halbzeit`, `Choose your first ${n} cards for the second half`)}</div>
+    <div class="aufgabe" style="margin-top:12px">${L(`Wähle deine ersten ${n} Karten für die 2. Halbzeit`, `Choose your first ${n} cards for the second half`)}</div>
     ${hzSperrenHTML()}
-    <div class="hinweis">${kd ? L(`Durch Frische Kräfte stehen ${liste.length} Baller bereit, erlaubt sind ${n}. Wer übrig bleibt, geht auf die Bank. Danach wählst du deine Startkarten.`, `Thanks to Fresh Legs you have ${liste.length} players available, but only ${n} are allowed. Anyone left over goes to the bench. After that you choose your starting cards.`)
-      : L("Deine Baller sind wieder dabei, außer den gesperrten. Wen du hier nicht wählst, der kommt gemischt auf den Nachziehstapel und wie gewohnt auf die Hand, sobald du nur noch höchstens 1 Baller hast. Benutzte Skill-Moves, Taktiken und Fitness-Marker kommen nicht zurück. Es geht am Mittelkreis weiter, mit genau einem Baller je Seite, Gast sagt zuerst an.", "Your players are available again, except those suspended. Anyone you do not choose here is shuffled into the draw pile and comes to your hand as usual once you have at most 1 player left. Used skill moves, tactics and fitness tokens do not return. Play resumes in the centre circle with exactly one player per side; the away side announces first.")}</div>
+    <div class="hinweis">${L("Deine Baller sind wieder dabei, außer den gesperrten. Wen du hier nicht wählst, der kommt gemischt auf den Nachziehstapel und wie gewohnt auf die Hand, sobald du nur noch höchstens 1 Baller hast. Benutzte Skill-Moves, Taktiken und Fitness-Marker kommen nicht zurück. Es geht am Mittelkreis weiter, mit genau einem Baller je Seite, Gast sagt zuerst an.", "Your players are available again, except those suspended. Anyone you do not choose here is shuffled into the draw pile and comes to your hand as usual once you have at most 1 player left. Used skill moves, tactics and fitness tokens do not return. Play resumes in the centre circle with exactly one player per side; the away side announces first.")}</div>
     ${box(L("Deine Baller", "Your players"), `${sel.length} ${L("von", "of")} ${n} ${L("gewählt", "chosen")}`, `<div class="hand">${liste.map(b => karteHTML(b, null, { act: "hzwahl", sel: sel.includes(b.id) })).join("")}</div>`, "hand-b")}
-    <div class="legeleiste"><span>${sel.length < n ? L(`Noch ${n - sel.length} wählen.`, `Choose ${n - sel.length} more.`) : kd ? L("Kader steht.", "Line-up complete.") : L("Bereit für die 2. Halbzeit.", "Ready for the second half.")}</span>
-      <span class="zeile"><button data-act="hzvorschlag">${L("KI-Vorschlag", "AI suggestion")}</button><button class="haupt" data-act="hzfertig" ${hzOk() ? "" : "disabled"}>${kd ? L("Weiter zu den Startkarten", "On to the starting cards") : L("2. Halbzeit anpfeifen", "Start second half")}</button></span></div>`;
+    <div class="legeleiste"><span>${sel.length < n ? L(`Noch ${n - sel.length} wählen.`, `Choose ${n - sel.length} more.`) : L("Bereit für die 2. Halbzeit.", "Ready for the second half.")}</span>
+      <span class="zeile"><button data-act="hzvorschlag">${L("KI-Vorschlag", "AI suggestion")}</button><button class="haupt" data-act="hzfertig" ${hzOk() ? "" : "disabled"}>${L("2. Halbzeit anpfeifen", "Start second half")}</button></span></div>`;
 }
 function seitenHTML() {
   const ki = 1 - ich, tk = m.teams[ki];
@@ -497,7 +500,7 @@ function seitenHTML() {
     ${L("Taktiken", "Tactics")}: ${tk.taktiken.length ? tk.taktiken.map(n => esc(TN(n)) + (m.taktik_genutzt[ki].includes(n) ? L(" (gespielt)", " (played)") : "")).join(", ") : L("keine", "none")}<br>
     ${L("Skills", "Skills")}: ${m.hand_s[ki].length ? esc(m.hand_s[ki].map(SN).join(", ")) : L("keine", "none")}</p>
     <details><summary>${L("Noch nicht gespielte Baller des Gegners", "Opponent's players not yet played")} (${pool.length})</summary><div class="klein-t">${pool.map(b => esc(kurzB(b)) + (b.tw ? " " + L("TW", "GK") : "")).join("<br>")}</div></details>
-    <details><summary>${L("Dein Nachziehstapel", "Your draw pile")} (${meinPool.length}) ${L("und Bank", "and bench")} (${m.bank[ich].length})</summary><div class="klein-t">${meinPool.map(b => esc(kurzB(b))).join("<br>")}${m.bank[ich].length ? `<br><b>${L("Bank", "Bench")}:</b><br>` + m.bank[ich].map(b => esc(kurzB(b))).join("<br>") : ""}</div></details>
+    <details><summary>${L("Dein Nachziehstapel", "Your draw pile")} (${meinPool.length})</summary><div class="klein-t">${meinPool.map(b => esc(kurzB(b))).join("<br>")}</div></details>
     </section><section class="panel"><h3>${L("Spielverlauf", "Match log")}</h3><div class="log">${log.map(l => `<div>${esc(evText(l))}</div>`).join("") || `<div class="mute">${L("Noch kein Duell.", "No duel yet.")}</div>`}</div></section></div>`;
 }
 function zeigeMatch() {
@@ -505,13 +508,13 @@ function zeigeMatch() {
   const ph = ui.phase;
   if (ph === "legen") haupt = legenHTML();
   else if (ph === "taktik") haupt = ergebnisVorTaktik() + taktikHTML();
-  else if (ph === "abwerfen" || ph === "aufnehmen" || ph === "zurueck") haupt = auswahlHTML(ph);
-  else if (ph === "halbzeit" || ph === "hzkader") haupt = halbzeitHTML();
+  else if (ph === "abwerfen" || ph === "zurueck") haupt = auswahlHTML(ph);
+  else if (ph === "halbzeit") haupt = halbzeitHTML();
   else if (ph === "kidenkt") {
     const kr = ui.kiReq || {};
     const wer = gegnerMensch() ? gegnerName() : L("Die KI", "The AI");
-    const was = kr.art === "gesendet" ? L("Dein Zug ist abgeschickt.", "Your move has been sent.") : kr.art === "legen" ? (kr.zuerst ? L(`${wer} legt zuerst.`, `${wer} plays first.`) : L(`${wer} antwortet auf deinen Zug.`, `${wer} responds to your move.`)) : kr.art === "taktik" ? L(`${wer} entscheidet über eine Taktik.`, `${wer} is deciding on a tactic.`) : kr.art === "hzkader" ? L(`${wer} wählt, wer die 2. Halbzeit spielt.`, `${wer} is choosing who plays the second half.`) : kr.art === "halbzeit" ? L(`${wer} wählt die ersten Karten für die 2. Halbzeit.`, `${wer} is choosing the first cards for the second half.`) : kr.art === "weiter" ? L(`${wer} schaut sich das Ergebnis noch an.`, `${wer} is still looking at the result.`) : L(`${wer} wählt einen Baller.`, `${wer} is choosing a player.`);
-    haupt = `<div class="aufgabe">${esc(wer)} ${L("überlegt …", gegnerMensch() ? "is thinking …" : "is thinking …")}</div><div class="mute">${esc(was)}</div>${ui.letztes && kr.art !== "legen" && kr.art !== "halbzeit" && kr.art !== "hzkader" && kr.art !== "weiter" && m.aktuell && m.aktuell.zuege ? ergebnisVorTaktik() : ""}`;
+    const was = kr.art === "gesendet" ? L("Dein Zug ist abgeschickt.", "Your move has been sent.") : kr.art === "legen" ? (kr.zuerst ? L(`${wer} legt zuerst.`, `${wer} plays first.`) : L(`${wer} antwortet auf deinen Zug.`, `${wer} responds to your move.`)) : kr.art === "taktik" ? L(`${wer} entscheidet über eine Taktik.`, `${wer} is deciding on a tactic.`) : kr.art === "halbzeit" ? L(`${wer} wählt die ersten Karten für die 2. Halbzeit.`, `${wer} is choosing the first cards for the second half.`) : kr.art === "weiter" ? L(`${wer} schaut sich das Ergebnis noch an.`, `${wer} is still looking at the result.`) : L(`${wer} wählt einen Baller.`, `${wer} is choosing a player.`);
+    haupt = `<div class="aufgabe">${esc(wer)} ${L("überlegt …", gegnerMensch() ? "is thinking …" : "is thinking …")}</div><div class="mute">${esc(was)}</div>${ui.letztes && kr.art !== "legen" && kr.art !== "halbzeit" && kr.art !== "weiter" && m.aktuell && m.aktuell.zuege ? ergebnisVorTaktik() : ""}`;
     if (gegnerMensch()) haupt += NET.hostWartenHTML({ wer: gegnerName() });
     if (kr.art === "weiter") haupt = `<div class="aufgabe">${L("Warte auf", "Waiting for")} ${esc(wer)} …</div><div class="mute">${esc(was)}</div>` + ergebnisHTML();
   }
@@ -632,8 +635,8 @@ function frageZeigen(q, fertig) {
   if (q.art === "sponsor") ui = { seite: "sSponsor", q, sAntwort: fertig };
   else if (q.art === "aktion" || q.art === "sofort" || q.art === "matchen" || q.art === "voll") ui = { seite: "sGeld", q, sAntwort: fertig, kFrage: ui.kFrage };
   else if (q.art === "aufstellung") {
-    aufstKtx = { kader: q.t.kader.filter(b => !q.t.gesperrt.includes(b.id)), gesperrt: q.t.kader.filter(b => q.t.gesperrt.includes(b.id)), gegner: q.gegner, heim: q.heim };
-    aufst = FM.kiAufstellung(aufstKtx.kader).map(b => b.id);
+    aufstKtx = { kader: q.t.kader.filter(b => !q.t.gesperrt.includes(b.id)), gesperrt: q.t.kader.filter(b => q.t.gesperrt.includes(b.id)), gegner: q.gegner, heim: q.heim, max: FM.aufMax(q.t) };
+    aufst = FM.kiAufstellung(aufstKtx.kader, aufstKtx.max).map(b => b.id);
     ui = { seite: "aufst", sAntwort: a => { ui.sAntwort = null; fertig(a); } };
   } else if (q.art === "rundenende") ui = { seite: "sRunde", q, sAntwort: fertig };
   ui.scrollTop = ui.seite !== alt;
@@ -869,7 +872,7 @@ function render() {
   kopfknoepfe.innerHTML = musikHTML() + sprachKnopf + `<button class="klein" data-act="regeln">${L("Regeln", "Rules")}</button>` + (s === "start" ? "" : NET.aktiv() ? NET.kopfHTML() : s === "match" && kontext.modus === "frei" ? knopf("abbrechen", L("Match beenden", "End match")) : knopf("menue", L("Hauptmenü", "Main menu")));
   copyrightZeigen();
   planzeileZeigen(s);
-  document.getElementById("untertitel").textContent = L("Regelstand Version 20", "Rules version 20") + " · Online-Stand 22";
+  document.getElementById("untertitel").textContent = L("Regelstand Version 21", "Rules version 21") + " · Online-Stand 24";
   document.title = L("Matchplan – der Fussballmanager", "Matchplan – The Football Manager"); document.getElementById("titel").innerHTML = `Matchplan <span>${L("der Fussballmanager", "The Football Manager")}</span>`;
   const leiste = document.querySelector(".mrechts"), rollte = leiste ? leiste.scrollTop : 0;
   if (s === "start") zeigeStart(); else if (s === "setup") zeigeSetup(); else if (s === "aufst") zeigeAufstellung();
@@ -897,12 +900,7 @@ document.addEventListener("click", e => {
   switch (a) {
     case "sprache": T.setzen(T.sprache === "en" ? "de" : "en"); render(); if (regelnOffen()) regelnZeigen(T.sprache); return;
     case "musik": return musikSchalten();
-    case "variante": {
-      setup.variante = n; let weg = 0;
-      for (const x of setup.teams) while (x.kader.length > freiMax()) { x.kader.pop(); weg++; }
-      if (weg) aufst = null;
-      sav(); if (weg) alertBox(L("Im Standard-Match sind höchstens 12 Baller im Kader erlaubt. Der zuletzt hinzugefügte Baller wurde entfernt.", "The standard match allows at most 12 players in the squad. The player added last was removed.")); return;
-    }
+    case "variante": setup.variante = n; return sav();
     case "hzwahl": { if (!ui.sel || !ui.req) return; const l = ui.sel.baller; if (l.includes(id)) ui.sel.baller = l.filter(x => x !== id); else if (l.length < hzSoll()) l.push(id); return render(); }
     case "hzvorschlag": if (ui.req) ui.sel.baller = FM.antwortFaust(m, ui.req).map(b => b.id); return render();
     case "hzfertig": return ui.antwort && hzOk() ? ui.antwort(hzWahl()) : undefined;
@@ -924,8 +922,8 @@ document.addEventListener("click", e => {
       if (!setup.teams[0].kader.length || !setup.teams[1].kader.length) { alertBox(L("Beide Teams brauchen mindestens einen Baller.", "Both teams need at least one player.")); return; }
       ui = { seite: "aufst" }; return render();
     case "zurSetup": loeschenLS("fm_match"); m = null; ui = { seite: "setup" }; return render();
-    case "vorschlag": aufst = FM.kiAufstellung(aufstKader()).map(b => b.id); return render();
-    case "aufst": if (aufst.includes(id)) aufst = aufst.filter(x => x !== id); else if (aufst.length < AN.HAND_MAX_BALLER) aufst.push(id); return render();
+    case "vorschlag": aufst = FM.kiAufstellung(aufstKader(), aufstMax()).map(b => b.id); return render();
+    case "aufst": if (aufst.includes(id)) aufst = aufst.filter(x => x !== id); else if (aufst.length < aufstMax()) aufst.push(id); return render();
     case "anpfiff": aufstKtx = null; return starteMatch();
     case "frei": aufstKtx = null; ui = { seite: "setup" }; return render();
     case "menue": NET.aus(); m = null; ui = { seite: "start" }; return render();
@@ -940,8 +938,15 @@ document.addEventListener("click", e => {
       else { if (einzeln || s.skill) { s.baller = [id]; s.liegen = null; } else s.baller.push(id); }
       ui.fehler = zugFehler(selZug()); return render();
     }
+    case "eng": {   // Räume eng machen an/aus; ohne das Modul fallen Baller weg, die den Abzug nicht verkraften
+      const s = ui.sel; if (!s || ui.phase !== "legen") return; s.eng = !s.eng;
+      const lk = m.liegen_kandidaten(ich, s.eng);
+      if (s.eng && s.liegen === null && lk.length === 1) { s.liegen = lk[0].id; if (m.erstes || ["T", "S"].includes(m.rolle(ich)) || s.skill) s.baller = []; }
+      if (!s.eng && s.liegen !== null && !lk.some(b => b.id === s.liegen)) s.liegen = null;
+      ui.fehler = zugFehler(selZug()); return render();
+    }
     case "linie": ui.sel.linie = id; ui.fehler = zugFehler(selZug()); return render();
-    case "liegen": { const s = ui.sel; s.liegen = s.liegen === id ? null : id; if (s.liegen !== null && (m.erstes || ["T", "S"].includes(m.rolle(ich)) || s.skill)) s.baller = []; ui.fehler = zugFehler(selZug()); return render(); }
+    case "liegen": { const s = ui.sel; s.liegen = s.liegen === id ? null : id; if (s.liegen === null) s.eng = false; else if (!m.liegen_kandidaten(ich).some(b => b.id === id)) s.eng = true; if (s.liegen !== null && (m.erstes || ["T", "S"].includes(m.rolle(ich)) || s.skill)) s.baller = []; ui.fehler = zugFehler(selZug()); return render(); }
     case "skill": { const s = ui.sel; s.skill = s.skill === n ? null : n; if (s.skill && FM.zugN(selZug()) > 1) { s.baller = s.baller.slice(0, 1); if (s.baller.length) s.liegen = null; } ui.fehler = zugFehler(selZug()); return render(); }
     case "legen": {
       if (!ui.antwort) return;
@@ -952,12 +957,12 @@ document.addEventListener("click", e => {
     case "tipp": return tippRechnen();
     case "tippUebernehmen": {
       const best = ui.tipp && ui.tipp.liste[0]; if (!best) return;
-      ui.sel = { baller: best.zug.baller.map(b => b.id), liegen: best.zug.liegen ? best.zug.liegen.id : null, skill: best.zug.skill || null };
+      ui.sel = { baller: best.zug.baller.map(b => b.id), liegen: best.zug.liegen ? best.zug.liegen.id : null, skill: best.zug.skill || null, eng: !!best.zug.eng };
       if (ui.sel.skill && SK[ui.sel.skill].linie) ui.sel.linie = m.letzte[ich].slice().sort((a, b) => b.V - a.V)[0].id;
       ui.fehler = zugFehler(selZug()); return render();
     }
     case "tkwahl": return ui.antwort && ui.antwort(n || null);
-    case "abwerfen": case "aufnehmen": case "zurueck": return ui.antwort && ui.antwort(B[id]);
+    case "abwerfen": case "zurueck": return ui.antwort && ui.antwort(B[id]);
   }
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && ui.phase === "ergebnis" && ui.resolve && !(e.target.closest && e.target.closest("input,select"))) { e.preventDefault(); ui.grund = null; ui.grundTaktik = null; ui.resolve(); } });

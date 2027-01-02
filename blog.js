@@ -5,6 +5,23 @@
 self.BLOG = {
   beitraege: [
     {
+      id: "version-21", datum: "2027-01-02", stand: 24,
+      de: { titel: "Version 21: Kader 11 und Räume eng machen", text: `
+<ul>
+<li><b>Kader:</b> höchstens 11 statt 12 Baller, auch in der Kennervariante (vorher 13). Jeder startet mit 11, also kündigt man bei jedem Kauf einen Baller.</li>
+<li><b>Sperren:</b> Jede Sperre kostet im nächsten Match einen Platz. Man spielt dann mit höchstens 10 Ballern, auch wenn man den Gesperrten kündigt und einen neuen kauft.</li>
+<li><b>Räume eng machen</b> ersetzt das Modul Frische Kräfte und ist ebenfalls lizenzfrei. Lässt man einen Baller per Fitness-Marker liegen, verliert er in diesem Duell nichts von seinem Wert. Man spielt es offen bei der Ansage und darf nach dem Duell noch ein weiteres Modul einsetzen. Bleibt derselbe Baller danach noch einmal liegen, gilt der normale Abzug von 8.</li>
+<li><b>Verteidiger klärt auf der Linie:</b> Der volle Verteidigungswert zählt zum Torwartwert dazu. Der Abzug von 4 entfällt.</li>
+</ul>` },
+      en: { titel: "Version 21: Squads of 11 and Close Down Space", text: `
+<ul>
+<li><b>Squad:</b> at most 11 instead of 12 players, also in the expert variant (before: 13). Everyone starts with 11, so you release one player with every purchase.</li>
+<li><b>Suspensions:</b> Every suspension costs a place in the next match. You then play with at most 10 players, even if you release the suspended player and buy a new one.</li>
+<li><b>Close Down Space</b> replaces the Fresh Legs tactic and is licence-free too. If you keep a player on with a fitness token, they lose none of their value in this duel. You play it openly when announcing and may still use another tactic after the duel. If the same player stays on again afterwards, the normal reduction of 8 applies.</li>
+<li><b>Goal-line Clearance:</b> The full defence value is added to the goalkeeping value. The reduction of 4 is gone.</li>
+</ul>` }
+    },
+    {
       id: "version-20", datum: "2026-12-31", stand: 22,
       de: { titel: "Version 20: Fitness-Marker nach Spieleranzahl", text: `
 <ul>

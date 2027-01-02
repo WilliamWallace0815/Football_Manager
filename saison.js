@@ -1,4 +1,4 @@
-/* Fußballmanager – Saison und Management-Phase (Regelstand Version 20), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
+/* Fußballmanager – Saison und Management-Phase (Regelstand Version 21), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
    Braucht engine.js (FM). Entscheidungen von Menschen laufen über Generatoren wie im Match. */
 (function (root) {
 "use strict";
@@ -8,7 +8,7 @@ const FMT = root.FMT || { L: de => de, typ: x => x, taktik: x => x, skill: x => 
 const L = (de, en) => FMT.L(de, en);
 const R = {
   EINKOMMEN: 80, EINKOMMEN_START: 100, AKQUISE: 10, LIZENZ_PREIS: [30, 60, 90], SKILL_AUSLAGE: 3, ABWERB_AUFSCHLAG: 20,
-  FITNESS_PAKETE: [[1, 20], [2, 30], [3, 40]], MIN_ERHOEHUNG: 10, KADER_MAX: 12, KADER_MAX_KENNER: 13, AMATEURE_MAX: 11, MARKT_FAKTOR: 2,
+  FITNESS_PAKETE: [[1, 20], [2, 30], [3, 40]], MIN_ERHOEHUNG: 10, KADER_MAX: 11, AMATEURE_MAX: 11, MARKT_FAKTOR: 2,
   MARKT_MAX_RUNDEN_OHNE_GEBOT: 2, SKILL_KOPIEN: 4, TAKTIK_VORRAT: { 2: 2, 3: 2, 4: 4, 5: 4, 6: 4 }, RUNDEN: { 2: 6, 3: 6, 4: 6, 5: 5, 6: 5 },
   MINDESTPREIS: { Amateur: 0, Jungprofi: 10, "Leistungsträger": 20, "Schlüsselspieler": 30, Star: 50 }
 };
@@ -18,7 +18,7 @@ const sum = a => a.reduce((x, y) => x + y, 0);
 function argmin(arr, f) { let best = arr[0], bw = f(arr[0]); for (let i = 1; i < arr.length; i++) { const w = f(arr[i]); if (w < bw) { bw = w; best = arr[i]; } } return best; }
 function argmax(arr, f) { let best = arr[0], bw = f(arr[0]); for (let i = 1; i < arr.length; i++) { const w = f(arr[i]); if (w > bw) { bw = w; best = arr[i]; } } return best; }
 function sortDesc(arr, f) { return arr.map((x, i) => [f(x), i, x]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[2]); }
-const kaderMax = v => v === "kenner" ? R.KADER_MAX_KENNER : R.KADER_MAX;   // Kennervariante (Test): 13 statt 12
+const kaderMax = () => R.KADER_MAX;   // Version 21: 11 Baller, auch in der Kennervariante
 const mindest = b => R.MINDESTPREIS[b.typ];
 const amateure = t => t.kader.filter(b => b.typ === "Amateur").length;
 
@@ -36,7 +36,7 @@ const SKILL_PRIO = ["Strafraum-Kobra", "Unhaltbarer", "Torriecher", "Übersteige
   "SprintRakete", "Grätsche letzter Mann", "Weitschuss", "Spekulieren auf Abpraller", "Linienklärung"];
 function taktikPrio() {
   if (!TAKTIK_PRIO) TAKTIK_PRIO = ["Flügelspiel", "Bilderbuch-Konter", "Gegenpressing", "Positionen rotieren", "Schnell hinter den Ball",
-    "Mittelfeld überbrücken", "Von hinten Spiel schnell machen", "Frische Kräfte", "Raumdeckung", "Manndeckung"].filter(n => n in FM.TAKTIKEN);
+    "Mittelfeld überbrücken", "Von hinten Spiel schnell machen", "Räume eng machen", "Raumdeckung", "Manndeckung"].filter(n => n in FM.TAKTIKEN);
   return TAKTIK_PRIO;
 }
 const STRATEGIEN = {
@@ -127,7 +127,7 @@ class KI {
     vorliebe = vorliebe || this.pick_vorliebe;
     const TP = taktikPrio();
     const taktik_frei = t.taktiken.length < 2 * FM.AN.TAKTIK_LIMIT[t.lizenz];  // Version 11: Besitz = doppelter Einsatz
-    const verf_t = TP.filter(m => !t.taktiken.includes(m) && sp.taktik_vorrat[m] > 0 && FM.TAKTIKEN[m].lizenz <= t.lizenz);
+    const verf_t = TP.filter(m => (m !== FM.ENG || t.fitness > 0) && !t.taktiken.includes(m) && sp.taktik_vorrat[m] > 0 && FM.TAKTIKEN[m].lizenz <= t.lizenz);
     const sk = SKILL_PRIO.filter(s => sp.skill_auslage.includes(s));
     const reihen = (vorliebe === "skill" && t.skills.length >= 6) ? ["taktik", "skill"] : [vorliebe, vorliebe === "taktik" ? "skill" : "taktik"];
     for (const art of reihen) {
@@ -211,7 +211,7 @@ class Saison {
     this.rng = rng; this.n = cfg.length;
     this.teams = cfg.map((c, i) => ({
       name: c.name, mensch: !!c.mensch, ki: c.mensch ? null : new KI(c.strategie, c.sponsor || "fix", kiRngs ? kiRngs[i] : new FM.RNG(Math.floor(rng.random() * 4294967296))),
-      matchki: c.matchki || null, geld: 0, kader: [], lizenz: 0, profil: null, taktiken: [], skills: [], fitness: 0,
+      matchki: c.matchki || null, geld: 0, kader: [], sperrplaetze: 0, lizenz: 0, profil: null, taktiken: [], skills: [], fitness: 0,
       punkte: 0, tore: 0, gegentore: 0, gesperrt: [], sponsor: c.sponsor || "fix", nr: i
     }));
     const deck = FM.DATA.baller.map(b => FM.BALLER[b.id]);
@@ -479,7 +479,7 @@ class Saison {
     if (mensch >= 0) yield { art: "match", m, ich: mensch, menschen };
     else while (!m.vorbei()) m.duell();
     for (const [s, t] of [heim, gast].entries()) {
-      t.gesperrt = m.neue_sperren[s]; t.fitness = m.fit[s];
+      t.gesperrt = m.neue_sperren[s]; t.sperrplaetze = m.neue_sperren[s].length; t.fitness = m.fit[s];
       for (const id of m.torschuetzen[s]) { const e = this.torschuetzen[id] || (this.torschuetzen[id] = { n: 0, team: t.name }); e.n++; e.team = t.name; }
     }
     const [th, tg] = m.tore;
@@ -517,7 +517,7 @@ function speichern(sp) {
     teams: sp.teams.map(t => ({ name: t.name, mensch: t.mensch, strategie: t.ki ? t.ki.name : null, kiProfil: t.ki ? t.ki.profil : null,
       kiRng: t.ki ? t.ki.rng.a : null, matchki: t.matchki, geld: t.geld, kader: ids(t.kader), lizenz: t.lizenz, profil: t.profil,
       taktiken: t.taktiken, skills: t.skills, fitness: t.fitness, punkte: t.punkte, tore: t.tore, gegentore: t.gegentore,
-      gesperrt: t.gesperrt, sponsor: t.sponsor, sponsorGewaehlt: !!t.sponsorGewaehlt, nr: t.nr, akquise: t.akquise || 0, staerke: t.staerkeName || null })),
+      gesperrt: t.gesperrt, sperrplaetze: t.sperrplaetze || 0, sponsor: t.sponsor, sponsorGewaehlt: !!t.sponsorGewaehlt, nr: t.nr, akquise: t.akquise || 0, staerke: t.staerkeName || null })),
     stapel: ids(sp.stapel), ablage: ids(sp.ablage), auslage: [...sp.auslage].map(([b, n]) => [b.id, n]),
     skill_stapel: sp.skill_stapel, skill_auslage: sp.skill_auslage, taktik_vorrat: sp.taktik_vorrat, fit_vorrat: sp.fit_vorrat, torschuetzen: sp.torschuetzen, ergebnisse: sp.ergebnisse,
     ereignisse: sp.ereignisse.slice(-400)
@@ -531,10 +531,10 @@ function laden(d) {
   sp.teams = d.teams.map(t => {
     let ki = null;
     if (!t.mensch) { ki = Object.create(KI.prototype); Object.assign(ki, STRATEGIEN[t.strategie]); ki.name = t.strategie; ki.profil = t.kiProfil; ki.rng = new FM.RNG(t.kiRng); ki.abwerben = false; ki._sponsor = t.sponsor; }
-    return Object.assign({}, t, { ki, kader: B(t.kader), taktiken: t.taktiken.slice(), skills: t.skills.slice(), gesperrt: t.gesperrt.slice(), staerkeName: t.staerke });
+    return Object.assign({}, t, { ki, kader: B(t.kader), taktiken: FM.taktikNeu(t.taktiken), sperrplaetze: t.sperrplaetze === undefined ? t.gesperrt.length : t.sperrplaetze, skills: t.skills.slice(), gesperrt: t.gesperrt.slice(), staerkeName: t.staerke });
   });
   sp.stapel = B(d.stapel); sp.ablage = B(d.ablage); sp.auslage = new Map(d.auslage.map(([i, n]) => [FM.BALLER[i], n]));
-  sp.skill_stapel = d.skill_stapel.slice(); sp.skill_auslage = d.skill_auslage.slice(); sp.taktik_vorrat = Object.assign({}, d.taktik_vorrat); sp.fit_vorrat = d.fit_vorrat || 0; sp.torschuetzen = Object.assign({}, d.torschuetzen || {});
+  sp.skill_stapel = d.skill_stapel.slice(); sp.skill_auslage = d.skill_auslage.slice(); sp.taktik_vorrat = {}; for (const k of Object.keys(d.taktik_vorrat)) sp.taktik_vorrat[FM.taktikNeu([k])[0]] = d.taktik_vorrat[k]; sp.fit_vorrat = d.fit_vorrat || 0; sp.torschuetzen = Object.assign({}, d.torschuetzen || {});
   sp.ergebnisse = d.ergebnisse.map(x => x.slice()); sp.ereignisse = d.ereignisse || [];
   sp.reihenfolge = sp.teams.slice(); sp.auktionen = new Map(); sp.gepasst = new Set(sp.teams.map(t => t.name)); sp.ziel_runde = new Set(); sp.gekauft = new Set(); sp.aktiv = [];
   return sp;

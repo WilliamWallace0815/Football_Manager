@@ -54,19 +54,24 @@ function zugGleich(a, b) {
   const ba = a.baller || [], bb = b.baller || [];
   if (ba.length !== bb.length) return false;
   for (let i = 0; i < ba.length; i++) if (ba[i] !== bb[i]) return false;
-  return (a.liegen || null) === (b.liegen || null) && (a.skill || null) === (b.skill || null);
+  return (a.liegen || null) === (b.liegen || null) && !!a.eng === !!b.eng && (a.skill || null) === (b.skill || null);
 }
+const ENG = "Räume eng machen";   // Version 21: Modul, das beim Legen gespielt wird; der liegen gelassene Baller verliert dann nichts
+const ALT_TAKTIK = { "Frische Kräfte": ENG };   // alte Spielstände: das Modul gibt es nicht mehr
+const taktikNeu = l => l.map(n => ALT_TAKTIK[n] || n);
+// Version 21: Jede Sperre aus dem letzten Match kostet einen Platz, auch wenn der Gesperrte inzwischen gekündigt wurde
+const aufMax = t => Math.max(0, AN.HAND_MAX_BALLER - Math.max(t.sperrplaetze || 0, (t.gesperrt || []).length));
 const zugN = z => (z.baller || []).length + (z.liegen ? 1 : 0);
 
 // ------------------------------------------------------------------ Match
 /* teams[s] = {name, lizenz 0-3, profil 0-2, taktiken [namen], skills [namen], fitness, kader [baller]}  (s=0 Heim)
-   Entscheidungen laufen über einen Generator: er liefert Anfragen {art:'legen'|'taktik'|'abwerfen'|'aufnehmen', s, ...}
+   Entscheidungen laufen über einen Generator: er liefert Anfragen {art:'legen'|'taktik'|'abwerfen'|'zurueck'|'halbzeit', s, ...}
    und bekommt die Antwort zurück. */
 class Match {
   constructor(teams, rng, aufstellung, ki, variante) {
     if (!teams) return;  // für kopie()
     // Kennervariante (Test): 2 Halbzeiten mit denselben Ballern, Skill-Moves und Taktiken nur einmal im ganzen Match
-    this.halbzeiten = variante === "kenner" ? 2 : 1; this.halb = 1; this.elf = [[], []]; this.bank0 = [[], []]; this.geholt = [[], []]; this.hz_tore = null;
+    this.halbzeiten = variante === "kenner" ? 2 : 1; this.halb = 1; this.elf = [[], []]; this.bank0 = [[], []]; this.hz_tore = null;
     this.rng = rng; this.teams = teams; this.ki = ki || [null, null];
     this.pos = 2; this.herkunft = "start"; this.tore = [0, 0]; this.sieger_letzt = 0; this.erstes = true;
     this.stapel = [[], []]; this.hand_b = [[], []]; this.hand_s = [[], []]; this.bank = [[], []]; this.letzte = [[], []];
@@ -77,7 +82,7 @@ class Match {
     for (let s = 0; s < 2; s++) {
       const t = teams[s];
       const verf = t.kader.filter(b => !(t.gesperrt || []).includes(b.id));
-      const wahl = aufstellung && aufstellung[s] ? aufstellung[s] : kiAufstellung(verf).slice(0, AN.HAND_MAX_BALLER);
+      const wahl = aufstellung && aufstellung[s] ? aufstellung[s] : kiAufstellung(verf, aufMax(t));
       this.hand_s[s] = t.skills.slice();
       const karten = wahl.map(b => ["B", b]);
       this.rng.shuffle(karten);
@@ -94,24 +99,16 @@ class Match {
   // 1. Halbzeit zu Ende, 2. Halbzeit noch nicht begonnen
   halbzeit_offen() { return this.halbzeiten === 2 && this.halb === 1 && this._leergespielt() && this.duelle < 200; }
   vorbei() { return this.duelle >= 200 || (this._leergespielt() && !this.halbzeit_offen()); }
-  // Wer zur Halbzeit bereitsteht: Aufgestellte und von der Bank geholte Baller, ohne die in der 1. Halbzeit gesperrten.
-  hz_pool(s) { return this.elf[s].concat(this.geholt[s].filter(b => !this.elf[s].includes(b))).filter(b => !this.neue_sperren[s].includes(b.id)); }
-  // Jede Sperre kostet einen Platz: mit einem Gesperrten sind höchstens 10 Baller erlaubt
-  hz_max(s) { return Math.max(0, AN.HAND_MAX_BALLER - this.neue_sperren[s].length); }
-  hzkader_ok(s, w) { const p = this.hz_pool(s); return Array.isArray(w) && w.length === Math.min(this.hz_max(s), p.length) && new Set(w).size === w.length && w.every(b => p.includes(b)); }
-  // Halbzeit: Baller kommen zurück, jeder reduziert auf höchstens 11 und sucht seine ersten Karten aus. Fitness, benutzte Skill-Moves und Taktiken bleiben, wie sie sind.
+  // Wer zur Halbzeit bereitsteht: die Aufgestellten ohne die in der 1. Halbzeit gesperrten. Deren Platz bleibt leer.
+  hz_pool(s) { return this.elf[s].filter(b => !this.neue_sperren[s].includes(b.id)); }
+  // Halbzeit: Baller kommen zurück, jeder sucht seine ersten Karten aus. Fitness, benutzte Skill-Moves und Taktiken bleiben, wie sie sind.
   *_halbzeitGen() {
     const pool = [0, 1].map(s => this.hz_pool(s)), alle = [0, 1].map(s => this.elf[s].concat(this.bank0[s]).filter(b => !this.neue_sperren[s].includes(b.id)));
     const setzen = (s, l) => { this.hand_b[s] = []; this.stapel[s] = l.map(b => ["B", b]); this.bank[s] = alle[s].filter(b => !l.includes(b)); };
     for (const s of [0, 1]) setzen(s, pool[s]);
     this.pos = 2; this.herkunft = "start"; this.kein_liegen = false; this.letzte = [[], []];
     this.letzte_liegend = [null, null]; this.letzte_liegend_n = [0, 0]; this.letzte_verloren = [false, false];
-    const kader = pool.slice();
-    for (const s of [0, 1]) if (pool[s].length > this.hz_max(s)) {
-      kader[s] = yield { art: "hzkader", s, pool: pool[s].slice(), max: this.hz_max(s) };
-      if (!this.hzkader_ok(s, kader[s])) throw new Error("ungültiger Halbzeit-Kader von Seite " + s);
-    }
-    for (const s of [0, 1]) { this.elf[s] = kader[s].slice(); setzen(s, kader[s]); }
+    for (const s of [0, 1]) this.elf[s] = pool[s];
     const wahl = [null, null];
     for (const s of [0, 1]) {
       if (this.elf[s].length <= AN.HAND_GROESSE) wahl[s] = this.elf[s].slice();
@@ -135,11 +132,16 @@ class Match {
     if (h.length <= AN.HAND_NACHZIEHEN_BEI)
       while (this.stapel[s].length) h.push(this.stapel[s].pop()[1]);  // Version 7: Rest des Spieltagsstapels
   }
-  abzug(s, b) { return b === this.letzte_liegend[s] ? AN.FITNESS_ABZUG * (this.letzte_liegend_n[s] + 1) : AN.FITNESS_ABZUG; }
-  liegen_kandidaten(s) {
+  abzug(s, b, eng) { return eng ? 0 : b === this.letzte_liegend[s] ? AN.FITNESS_ABZUG * (this.letzte_liegend_n[s] + 1) : AN.FITNESS_ABZUG; }
+  // „Räume eng machen“ geht nur zusammen mit einem Fitness-Marker und zählt zum Einsatzlimit der Lizenz
+  eng_moeglich(s) {
+    const t = this.teams[s];
+    return t.taktiken.includes(ENG) && !this.taktik_genutzt[s].includes(ENG) && this.taktik_genutzt[s].length < AN.TAKTIK_LIMIT[t.lizenz] && this.liegen_kandidaten(s, true).length > 0;
+  }
+  liegen_kandidaten(s, eng) {
     if (this.fit[s] <= 0 || this.kein_liegen) return [];
     const r = this.rolle(s);
-    return this.letzte[s].filter(b => b[r] - this.abzug(s, b) > 0);   // Wert nach Abzug muss mindestens 1 sein
+    return this.letzte[s].filter(b => b[r] - this.abzug(s, b, eng) > 0);   // Wert nach Abzug muss mindestens 1 sein
   }
   skills_moeglich(s) {
     const r = this.rolle(s), out = [];
@@ -160,7 +162,7 @@ class Match {
     for (const a of ["stapel", "hand_b", "hand_s", "bank", "letzte"]) k[a] = this[a].map(x => x.slice());
     k.letzte_liegend = this.letzte_liegend.slice(); k.letzte_liegend_n = this.letzte_liegend_n.slice();
     k.letzte_verloren = this.letzte_verloren.slice(); k.taktik_genutzt = this.taktik_genutzt.map(x => x.slice());
-    k.elf = this.elf.map(x => x.slice()); k.bank0 = this.bank0.map(x => x.slice()); k.geholt = this.geholt.map(x => x.slice()); k.hz_tore = this.hz_tore ? this.hz_tore.slice() : null;
+    k.elf = this.elf.map(x => x.slice()); k.bank0 = this.bank0.map(x => x.slice()); k.hz_tore = this.hz_tore ? this.hz_tore.slice() : null;
     k.neue_sperren = this.neue_sperren.map(x => x.slice()); k.fit = this.fit.slice(); k.erzwungen = {}; k.torschuetzen = this.torschuetzen.map(x => x.slice());
     return k;
   }
@@ -178,7 +180,8 @@ class Match {
     const n = baller.length + (lb ? 1 : 0);
     if (n === 0) return !this.hat_baller(s) && !lb;
     if (baller.some(b => !this.hand_b[s].includes(b)) || new Set(baller).size !== baller.length) return false;
-    if (lb && !this.liegen_kandidaten(s).includes(lb)) return false;
+    if (z.eng && (!lb || !this.eng_moeglich(s))) return false;
+    if (lb && !this.liegen_kandidaten(s, z.eng).includes(lb)) return false;
     const rp = rel(s, this.pos);
     if ((this.erstes || rp === 0 || rp === 4) && n !== 1) return false;
     if (z.skill && (n !== 1 || !this.skills_moeglich(s).includes(z.skill))) return false;
@@ -188,7 +191,7 @@ class Match {
   _wert(s, z, r) {
     let w = 0;
     for (const b of z.baller || []) w += b[r];
-    if (z.liegen) w += z.liegen[r] - this.abzug(s, z.liegen);
+    if (z.liegen) w += z.liegen[r] - this.abzug(s, z.liegen, z.eng);
     return w + bonus(this.teams[s], r);
   }
   // Synchron (KI gegen KI, Rollouts)
@@ -211,12 +214,12 @@ class Match {
     if (this.halbzeiten === 2 && this.halb === 1) ev.hz1 = true;
     this.aktuell = ev;
     for (const s of [erster, 1 - erster]) {
-      if (!this.hat_baller(s) && !this.liegen_kandidaten(s).length) zuege[s] = { baller: [] };
+      if (!this.hat_baller(s) && !this.liegen_kandidaten(s).length && !this.eng_moeglich(s)) zuege[s] = { baller: [] };
       else if (s in this.erzwungen) { zuege[s] = this.erzwungen[s]; delete this.erzwungen[s]; }
       else zuege[s] = yield { art: "legen", s, zuerst: s === erster, info };
       if (!this.zug_ok(s, zuege[s])) throw new Error("ungültiger Zug von Seite " + s);
       const z = zuege[s];
-      info = { anzahl: (z.baller || []).length + (z.skill ? 1 : 0), liegen: !!z.liegen };
+      info = { anzahl: (z.baller || []).length + (z.skill ? 1 : 0), liegen: !!z.liegen, eng: !!z.eng };
       if (s === erster) ev.info = info;
     }
     ev.zuege = zuege;
@@ -225,6 +228,7 @@ class Match {
       for (const b of z.baller || []) this.hand_b[s].splice(this.hand_b[s].indexOf(b), 1);
       if (z.skill) this.hand_s[s].splice(this.hand_s[s].indexOf(z.skill), 1);
       if (z.liegen) this.fit[s] -= 1;
+      if (z.eng) this.taktik_genutzt[s].push(ENG);
     }
     const leer = [0, 1].map(s => !(zuege[s].baller || []).length && !zuege[s].liegen);
     if (leer[0] && leer[1]) { ev.leer = true; if (this.protokoll) this.protokoll.push(ev); return; }
@@ -238,7 +242,7 @@ class Match {
       const d = SKILLS[sk];
       if (d.weitschuss) { ws = s; continue; }
       for (let i = 0; i < d.wuerfel; i++) { const w = this.rng.randint(1, 6); ev.wuerfel[s].push(w); werte[s] += w; }
-      if (d.linie) { linie_baller = this.letzte[s].includes(zuege[s].linie) ? zuege[s].linie : argmax(this.letzte[s], b => b.V);  /* Wahl des Spielers, KI: höchster Wert */ const lv = Math.max(0, linie_baller.V - 4); werte[s] += lv; ev.linie = { s, b: linie_baller, wert: lv }; }  // Version 10: V − 4
+      if (d.linie) { linie_baller = this.letzte[s].includes(zuege[s].linie) ? zuege[s].linie : argmax(this.letzte[s], b => b.V);  /* Wahl des Spielers, KI: höchster Wert */ const lv = linie_baller.V; werte[s] += lv; ev.linie = { s, b: linie_baller, wert: lv }; }  // Version 21: voller Verteidigungswert (vorher V − 4)
     }
     if (leer[0] || leer[1]) ev.kampflos = true;
     ev.werte = werte;
@@ -257,12 +261,12 @@ class Match {
     if (ws !== null && sieger === ws) {
       const o = 1 - ws, zw = zuege[ws];
       const schuetze = (zw.baller && zw.baller.length) ? zw.baller[0] : zw.liegen;
-      const abz = zw.liegen ? this.abzug(ws, zw.liegen) : 0;
+      const abz = zw.liegen ? this.abzug(ws, zw.liegen, zw.eng) : 0;
       const w = this.rng.randint(1, 6);
       ev.wuerfel[ws].push(w);
       const schuss = schuetze.S - abz - w;
       const tws = (zuege[o].baller || []).map(b => b.T);
-      if (zuege[o].liegen) tws.push(zuege[o].liegen.T - this.abzug(o, zuege[o].liegen));
+      if (zuege[o].liegen) tws.push(zuege[o].liegen.T - this.abzug(o, zuege[o].liegen, zuege[o].eng));
       const tw = tws.length ? Math.max.apply(null, tws) : 0;
       const tor = schuss > 0 && (schuss > tw || (schuss === tw && ws === 0));
       ev.weitschuss = { s: ws, schuetze, abz, wurf: w, schuss, tw, tor };
@@ -337,7 +341,6 @@ class Match {
       if (d.effekt === "kein_raumverlust" && (ws_tor || (sieger_modul && TAKTIKEN[sieger_modul].ziel))) continue;   // kein Tor aufheben; Version 18: gesperrt nur, wenn das Modul des Siegers den Ball bewegt hat
       if (d.ziel && abpraller) continue;                         // Skill vor Taktik: Abpraller hält den Ball im Strafraum
       if (d.effekt === "manndeckung" && (!this.hand_b[s].length || !this.hand_b[1 - s].length)) continue;
-      if (d.effekt === "aufnehmen" && !this.bank[s].length) continue;
       if (d.effekt === "zurueck" && !this.letzte[s].length) continue;
       if (d.effekt === "zurueck" && this._tor_jetzt) continue;   // Version 12: kein Positionen rotieren / Schnell hinter den Ball bei Tor oder Gegentor
       out.push(name);
@@ -376,11 +379,6 @@ class Match {
       const x = 1 - s, g = this.hand_b[x][this.rng.randint(0, this.hand_b[x].length - 1)];
       this.hand_b[x].splice(this.hand_b[x].indexOf(g), 1);
       if (ev) ev.manndeckung = { s, eigen: b, geg: g };
-    } else if (e === "aufnehmen") {
-      const b = yield { art: "aufnehmen", s };
-      this.bank[s].splice(this.bank[s].indexOf(b), 1);
-      this.hand_b[s].push(b); if (this.halbzeiten === 2 && this.halb === 1) this.geholt[s].push(b);
-      if (ev) ev.aufgenommen = { s, b };
     } else if (e === "zurueck") {
       // Bei mehreren gespielten Ballern wählt der Spieler, welcher zurückkommt
       const b = this.letzte[s].length > 1 ? yield { art: "zurueck", s } : this.letzte[s][0];
@@ -424,6 +422,7 @@ function optionen(s, m) {
   const t = m.teams[s], r = m.rolle(s), hand = m.hand_b[s];
   const lk = m.liegen_kandidaten(s);
   const lb = lk.length ? argmax(lk, b => b[r]) : null;
+  const eng = m.eng_moeglich(s) ? argmax(m.liegen_kandidaten(s, true), b => b[r]) : null;
   const skills = m.skills_moeglich(s);
   const einzeln = m.erstes || r === "T" || r === "S";
   const bon = bonus(t, r), out = [];
@@ -438,6 +437,12 @@ function optionen(s, m) {
     out.push([{ baller: [], liegen: lb }, wl, 0, 2]);
     if (!einzeln) for (const b of hand) out.push([{ baller: [b], liegen: lb }, wl + b[r], 0, 2 + kosten([b])]);
   }
+  // „Räume eng machen“: teurer als normales Liegenlassen, und nur, wenn genug Einsätze für die Raumgewinn-Module bleiben
+  if (eng) {
+    const wl = eng[r] + bon, k = 2 + (modulFrei(s, m) ? 2 : 12);
+    out.push([{ baller: [], liegen: eng, eng: true }, wl, 0, k]);
+    if (!einzeln) for (const b of hand) out.push([{ baller: [b], liegen: eng, eng: true }, wl + b[r], 0, k + kosten([b])]);
+  }
   for (const sk of skills) {
     const d = SKILLS[sk];
     const skk = 2 + (d.sperre ? 3 : 0);
@@ -448,7 +453,7 @@ function optionen(s, m) {
       const abz = z.liegen ? m.abzug(s, b) : 0;
       if (d.weitschuss) { out.push([z, b.A - abz + bon, 0, kosten([b]) * (abz ? 0 : 1) + skk, b.S - abz]); continue; }
       let w = b[r] - abz + bon;
-      if (d.linie) w += Math.max(0, Math.max.apply(null, m.letzte[s].map(x => x.V)) - 4);
+      if (d.linie) w += Math.max.apply(null, m.letzte[s].map(x => x.V));
       out.push([z, w, d.wuerfel, kosten([b]) * (abz ? 0 : 1) + skk]);
     }
   }
@@ -477,14 +482,17 @@ function faustregel(s, m, info) {
   const einzel = opts.filter(x => x[2] === 0 && zugN(x[0]) === 1);
   return argmin(einzel.length ? einzel : opts, x => x[3])[0];
 }
+// Version 8: Einsätze sind knapp -> Nebenmodule nur, wenn genug Einsätze für Raumgewinn-Module übrig bleiben
+function modulFrei(s, m) {
+  const t = m.teams[s], rest = AN.TAKTIK_LIMIT[t.lizenz] - m.taktik_genutzt[s].length;
+  const wichtig = t.taktiken.filter(n => TAKTIKEN[n] && !m.taktik_genutzt[s].includes(n) && (TAKTIKEN[n].ziel || n === "Gegenpressing")).length;
+  return rest > Math.min(wichtig, 2);
+}
 function kiTaktik(s, m, opts, gewonnen, ctx) {
   if (!opts.length) return null;
   const aktuell = s === 0 ? m.pos : 4 - m.pos;
   const dp = s === 0 ? ctx.pos0 : 4 - ctx.pos0;
-  // Version 8: Einsätze sind knapp -> Nebenmodule nur, wenn genug Einsätze für Raumgewinn-Module übrig bleiben
-  const t = m.teams[s], rest = AN.TAKTIK_LIMIT[t.lizenz] - m.taktik_genutzt[s].length;
-  const wichtig = t.taktiken.filter(n => TAKTIKEN[n] && !m.taktik_genutzt[s].includes(n) && (TAKTIKEN[n].ziel || n === "Gegenpressing")).length;
-  const neben = rest > Math.min(wichtig, 2);
+  const neben = modulFrei(s, m);
   if (gewonnen) {
     let best = null, gain = 0;
     for (const n of opts) {
@@ -493,20 +501,17 @@ function kiTaktik(s, m, opts, gewonnen, ctx) {
     }
     if (best && gain >= 1) return best;
     if (neben && opts.includes("Positionen rotieren") && m.letzte[s].length && Math.max.apply(null, m.letzte[s].map(feldwert)) >= 12) return "Positionen rotieren";
-    if (neben && opts.includes("Frische Kräfte") && m.bank[s].length && m.hand_b[s].length <= 3 && Math.max.apply(null, m.bank[s].map(feldwert)) >= 10) return "Frische Kräfte";
-    if (neben && opts.includes("Raumdeckung") && m.hand_b[1 - s].length >= 2) return "Raumdeckung";
+      if (neben && opts.includes("Raumdeckung") && m.hand_b[1 - s].length >= 2) return "Raumdeckung";
     if (neben && opts.includes("Manndeckung") && m.hand_b[1 - s].length >= 2 && m.hand_b[s].length >= 4) return "Manndeckung";
     return null;
   }
   if (opts.includes("Gegenpressing") && (dp === 1 || dp === 2)) return "Gegenpressing";
   if (neben && opts.includes("Schnell hinter den Ball") && m.letzte[s].length && Math.max.apply(null, m.letzte[s].map(feldwert)) >= 12) return "Schnell hinter den Ball";
-  if (neben && opts.includes("Frische Kräfte") && m.bank[s].length && m.hand_b[s].length <= 3 && Math.max.apply(null, m.bank[s].map(feldwert)) >= 10) return "Frische Kräfte";
   if (neben && opts.includes("Raumdeckung") && m.hand_b[1 - s].length >= 2) return "Raumdeckung";
   if (neben && opts.includes("Manndeckung") && m.hand_b[1 - s].length >= 2 && m.hand_b[s].length >= 4) return "Manndeckung";
   return null;
 }
 const kiAbwerfen = (s, m) => argmin(m.hand_b[s], b => feldwert(b) + (b.tw ? 0.7 * b.T : 0));
-const kiAufnehmen = (s, m) => argmax(m.bank[s], feldwert);
 
 // Kennervariante: Startkarten der 2. Halbzeit. Für jede Aufgabe einen Baller, der Rest nach Gesamtstärke.
 function kiHalbzeit(s, m) {
@@ -521,9 +526,7 @@ function antwortFaust(m, req) {
   if (req.art === "legen") return faustregel(req.s, m, req.info);
   if (req.art === "taktik") return kiTaktik(req.s, m, req.opts, req.gewonnen, req.ctx);
   if (req.art === "abwerfen") return kiAbwerfen(req.s, m);
-  if (req.art === "aufnehmen") return kiAufnehmen(req.s, m);
   if (req.art === "halbzeit") return kiHalbzeit(req.s, m);
-  if (req.art === "hzkader") return kiAufstellung(req.pool, req.max);
   if (req.art === "zurueck") return argmax(m.letzte[req.s], x => x.M + x.A + x.V + x.S + x.T);
 }
 // m.ki[s] = "faust" | {stark:true, rollouts} ; null → Faustregel
@@ -548,7 +551,7 @@ function kandidaten(s, m, info, maxk) {
   const nach_k = sortAsc(opts, x => x[3]);
   const einzel = opts.filter(o => zugN(o[0]) === 1 && !o[0].skill);
   const listen = [nach_w.slice(0, 3), nach_k.slice(0, 2), sortDesc(einzel, x => x[1]).slice(0, 2),
-    opts.filter(o => o[0].skill).slice(0, 2), opts.filter(o => o[0].liegen).slice(0, 1)];
+    opts.filter(o => o[0].skill).slice(0, 2), opts.filter(o => o[0].liegen && !o[0].eng).slice(0, 1), sortDesc(opts.filter(o => o[0].eng), x => x[1]).slice(0, 1)];
   for (const l of listen) for (const o of l) if (wahl.every(w => !zugGleich(o[0], w))) wahl.push(o[0]);
   return wahl.slice(0, maxk + 2);
 }
@@ -625,38 +628,38 @@ function vorausHalbzeit(s, m, cfg) {
 }
 
 // ------------------------------------------------------------------ Serialisierung (für den Worker)
-function zugZuIds(z) { return { baller: (z.baller || []).map(b => b.id), liegen: z.liegen ? z.liegen.id : null, skill: z.skill || null }; }
-function zugVonIds(z) { return { baller: z.baller.map(i => BALLER[i]), liegen: z.liegen === null || z.liegen === undefined ? null : BALLER[z.liegen], skill: z.skill || null }; }
+function zugZuIds(z) { return { baller: (z.baller || []).map(b => b.id), liegen: z.liegen ? z.liegen.id : null, skill: z.skill || null, eng: !!z.eng }; }
+function zugVonIds(z) { return { baller: z.baller.map(i => BALLER[i]), liegen: z.liegen === null || z.liegen === undefined ? null : BALLER[z.liegen], skill: z.skill || null, eng: !!z.eng }; }
 function speichern(m) {
   const ids = a => a.map(b => b.id);
   return {
-    teams: m.teams.map(t => ({ name: t.name, lizenz: t.lizenz, profil: t.profil, taktiken: t.taktiken, skills: t.skills, fitness: t.fitness, kader: ids(t.kader), gesperrt: t.gesperrt || [] })),
+    teams: m.teams.map(t => ({ name: t.name, lizenz: t.lizenz, profil: t.profil, taktiken: t.taktiken, skills: t.skills, fitness: t.fitness, kader: ids(t.kader), gesperrt: t.gesperrt || [], sperrplaetze: t.sperrplaetze || 0 })),
     pos: m.pos, herkunft: m.herkunft, abbruch: !!m.abbruch, tore: m.tore, sieger_letzt: m.sieger_letzt, erstes: m.erstes, kein_liegen: !!m.kein_liegen,
     stapel: m.stapel.map(st => st.map(k => k[1].id)), hand_b: m.hand_b.map(ids), hand_s: m.hand_s, bank: m.bank.map(ids),
     letzte: m.letzte.map(ids), letzte_liegend: m.letzte_liegend.map(b => b ? b.id : null), letzte_liegend_n: m.letzte_liegend_n,
     letzte_verloren: m.letzte_verloren, taktik_genutzt: m.taktik_genutzt, neue_sperren: m.neue_sperren, fit: m.fit, duelle: m.duelle, torschuetzen: m.torschuetzen,
-    halbzeiten: m.halbzeiten || 1, halb: m.halb || 1, elf: (m.elf || [[], []]).map(ids), bank0: (m.bank0 || [[], []]).map(ids), geholt: (m.geholt || [[], []]).map(ids), hz_tore: m.hz_tore || null,
+    halbzeiten: m.halbzeiten || 1, halb: m.halb || 1, elf: (m.elf || [[], []]).map(ids), bank0: (m.bank0 || [[], []]).map(ids), hz_tore: m.hz_tore || null,
     rngState: m.rng.a
   };
 }
 function laden(d, ki) {
   const m = new Match();
   const B = a => a.map(i => BALLER[i]);
-  m.teams = d.teams.map(t => Object.assign({}, t, { kader: B(t.kader) }));
+  m.teams = d.teams.map(t => Object.assign({}, t, { kader: B(t.kader), taktiken: taktikNeu(t.taktiken) }));
   m.ki = ki || [null, null]; m.rng = new RNG(d.rngState);
   Object.assign(m, { abbruch: !!d.abbruch, pos: d.pos, herkunft: d.herkunft, tore: d.tore.slice(), sieger_letzt: d.sieger_letzt, erstes: d.erstes, kein_liegen: !!d.kein_liegen,
     hand_s: d.hand_s.map(x => x.slice()), letzte_liegend_n: d.letzte_liegend_n.slice(), letzte_verloren: d.letzte_verloren.slice(),
-    taktik_genutzt: d.taktik_genutzt.map(x => x.slice()), neue_sperren: d.neue_sperren.map(x => x.slice()), fit: d.fit.slice(), duelle: d.duelle, torschuetzen: (d.torschuetzen || [[], []]).map(x => x.slice()),
+    taktik_genutzt: d.taktik_genutzt.map(taktikNeu), neue_sperren: d.neue_sperren.map(x => x.slice()), fit: d.fit.slice(), duelle: d.duelle, torschuetzen: (d.torschuetzen || [[], []]).map(x => x.slice()),
     erzwungen: {}, protokoll: [] });
   m.stapel = d.stapel.map(st => st.map(i => ["B", BALLER[i]]));
   m.hand_b = d.hand_b.map(B); m.bank = d.bank.map(B); m.letzte = d.letzte.map(B);
-  m.halbzeiten = d.halbzeiten || 1; m.halb = d.halb || 1; m.elf = (d.elf || [[], []]).map(B); m.bank0 = (d.bank0 || [[], []]).map(B); m.geholt = (d.geholt || [[], []]).map(B); m.hz_tore = d.hz_tore || null;
+  m.halbzeiten = d.halbzeiten || 1; m.halb = d.halb || 1; m.elf = (d.elf || [[], []]).map(B); m.bank0 = (d.bank0 || [[], []]).map(B); m.hz_tore = d.hz_tore || null;
   m.letzte_liegend = d.letzte_liegend.map(i => i === null ? null : BALLER[i]);
   return m;
 }
 
-const FM = { RNG, init, Match, PROFILE, ROLLE_REL, rel, absol, bonus, feldwert, kiAufstellung, optionen, faustregel, kiTaktik,
-  kiAbwerfen, kiAufnehmen, kiHalbzeit, vorausHalbzeit, antwortFaust, antwortKI, vorausLegen, vorausTaktik, schaetzung, zugGleich, zugN, zugZuIds, zugVonIds,
+const FM = { ENG, taktikNeu, aufMax, RNG, init, Match, PROFILE, ROLLE_REL, rel, absol, bonus, feldwert, kiAufstellung, optionen, faustregel, kiTaktik,
+  kiAbwerfen, kiHalbzeit, vorausHalbzeit, antwortFaust, antwortKI, vorausLegen, vorausTaktik, schaetzung, zugGleich, zugN, zugZuIds, zugVonIds,
   speichern, laden, sortDesc, get BALLER() { return BALLER; }, get SKILLS() { return SKILLS; }, get TAKTIKEN() { return TAKTIKEN; },
   get AN() { return AN; }, get DATA() { return DATA; } };
 if (typeof module !== "undefined" && module.exports) module.exports = FM; else root.FM = FM;

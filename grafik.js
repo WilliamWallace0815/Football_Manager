@@ -64,7 +64,7 @@ function skillkarte(n, opt) {
     <span class="kn"><b style="font-size:${nameGr("x".repeat(lang), nm.length > 13 ? 8 : 10, 84)}cqw">${esc(nm)}</b></span>
     ${opt.n > 1 ? `<span class="anz">×${opt.n}</span>` : ""}${opt.weg ? `<span class="stempel">${L("GESPIELT", "PLAYED")}</span>` : ""}</span></${tag}>`;
 }
-const SKURZ = { "Tödlicher Pass": ["Sieg: Ball in den Strafraum", "Win: ball into the area"], "Weitschuss": ["Sieg: sofort Torschuss − W6", "Win: shoot at once, − 1 die"], "Linienklärung": ["+ Verteidigung − 4", "+ defence − 4"], "Spekulieren auf Abpraller": ["Niederlage: Ball bleibt im Strafraum", "Loss: ball stays in the area"] };
+const SKURZ = { "Tödlicher Pass": ["Sieg: Ball in den Strafraum", "Win: ball into the area"], "Weitschuss": ["Sieg: sofort Torschuss − W6", "Win: shoot at once, − 1 die"], "Linienklärung": ["+ Verteidigung", "+ defence"], "Spekulieren auf Abpraller": ["Niederlage: Ball bleibt im Strafraum", "Loss: ball stays in the area"] };
 // kleine Karte für die Leiste am Spieltag
 function skillzeile(n, opt) {
   opt = opt || {};
@@ -75,9 +75,9 @@ function skillzeile(n, opt) {
 }
 
 // ---------------------------------------------------------------- Taktik-Chips
-const WANN = { sieg: ["Nach Sieg", "After a win"], niederlage: ["Nach Niederlage", "After a loss"], beides: ["Nach Sieg oder Niederlage", "After a win or loss"] };
+const WANN = { sieg: ["Nach Sieg", "After a win"], niederlage: ["Nach Niederlage", "After a loss"], beides: ["Nach Sieg oder Niederlage", "After a win or loss"], liegen: ["Jederzeit, vor dem Legen", "Any time, before playing"] };
 const CHIP = {
-  "Frische Kräfte": ["Duell gewonnen oder verloren", "Einen Baller von der Ersatzbank auf die Hand nehmen", "Duel won or lost", "Take one player from the bench into your hand"],
+  "Räume eng machen": ["Bei der Ansage, wenn du einen Baller per Fitness-Marker liegen lässt", "Der liegende Baller verliert in diesem Duell nichts", "When announcing, if you keep a player on with a fitness token", "The player kept on loses nothing in this duel"],
   "Raumdeckung": ["Duell gewonnen oder verloren", "Der Gegner wirft einen Baller seiner Wahl von der Hand ab", "Duel won or lost", "Your opponent discards one player of their choice from their hand"],
   "Manndeckung": ["Duell gewonnen oder verloren; beide haben noch mindestens einen Baller auf der Hand", "Eigenen Baller nach Wahl ablegen und verdeckt einen aus der Hand des Gegners ziehen. Beide sind für dieses Match aus dem Spiel", "Duel won or lost; both still have at least one player in hand", "Discard one of your players and draw one face down from your opponent's hand. Both are out for this match"],
   "Mittelfeld überbrücken": ["Duell in der eigenen Zone gewonnen", "Ball direkt in die gegnerische Zone", "Duel won in your own zone", "Ball straight into the opponent's zone"],
@@ -89,7 +89,7 @@ const CHIP = {
   "Schnell hinter den Ball": ["Duell irgendwo verloren", "Ein gerade gespielter Baller deiner Wahl kommt zurück auf die Hand", "Duel lost anywhere", "One player of your choice from this duel returns to your hand"]
 };
 const CKURZ = {
-  "Frische Kräfte": ["+1 Baller von der Bank", "+1 player from the bench"], "Raumdeckung": ["Gegner wirft 1 Baller ab", "Opponent discards 1 player"],
+  "Räume eng machen": ["Liegen lassen ohne Abzug", "Keep a player on, no reduction"], "Raumdeckung": ["Gegner wirft 1 Baller ab", "Opponent discards 1 player"],
   "Manndeckung": ["1 eigener und 1 gezogener Gegner raus", "1 of yours and 1 drawn opponent out"], "Mittelfeld überbrücken": ["Eigene Zone → gegn. Zone", "Own zone → opp. zone"],
   "Von hinten Spiel schnell machen": ["Eigener Strafraum → Mittelkreis", "Own area → centre circle"], "Flügelspiel": ["Mittelkreis → gegn. Strafraum", "Centre circle → opp. area"],
   "Gegenpressing": ["Ball bleibt liegen", "Ball stays put"], "Bilderbuch-Konter": ["Eigene Zone → gegn. Strafraum", "Own zone → opp. area"],
@@ -102,7 +102,7 @@ function chip(n, opt) {
   const d = FM.TAKTIKEN[n], tag = opt.act ? "button" : "div", x = CHIP[n], o = T.sprache === "en" ? 2 : 0;
   const attr = `${opt.act ? `data-act="${opt.act}" ${opt.daten || `data-n="${esc(n)}"`}` : ""} ${opt.act && opt.aus ? "disabled" : ""} ${opt.titel ? `title="${esc(opt.titel)}"` : ""}`;
   if (opt.weg) return `<${tag} class="tchip l${d.lizenz} weg" ${attr}><small>${abLizenz(n)}</small><b>${L("EINGESETZT", "USED")}</b><span>${esc(T.taktik(n))}</span></${tag}>`;
-  if (opt.knapp) return `<${tag} class="tchip knapp l${d.lizenz} ${opt.jetzt ? "jetzt" : ""} ${opt.aus ? "aus" : ""}" ${attr}><span class="tk"><b>${d.lizenz ? "CBA"[d.lizenz - 1] : L("Frei", "Free")}</b><span>${d.wann === "beides" ? L("Sieg/Niederlage", "Win or loss") : L(...WANN[d.wann])}</span></span><span class="tn">${esc(T.taktik(n))}</span><span class="te">${L(...CKURZ[n])}</span>${opt.fuss ? `<span class="tf">${opt.fuss}</span>` : ""}</${tag}>`;
+  if (opt.knapp) return `<${tag} class="tchip knapp l${d.lizenz} ${opt.jetzt ? "jetzt" : ""} ${opt.aus ? "aus" : ""}" ${attr}><span class="tk"><b>${d.lizenz ? "CBA"[d.lizenz - 1] : L("Frei", "Free")}</b><span>${d.wann === "beides" ? L("Sieg/Niederlage", "Win or loss") : d.wann === "liegen" ? L("Jederzeit", "Any time") : L(...WANN[d.wann])}</span></span><span class="tn">${esc(T.taktik(n))}</span><span class="te">${L(...CKURZ[n])}</span>${opt.fuss ? `<span class="tf">${opt.fuss}</span>` : ""}</${tag}>`;
   return `<${tag} class="tchip l${d.lizenz} ${opt.jetzt ? "jetzt" : ""} ${opt.aus ? "aus" : ""}" ${attr}><span class="tk"><b>${abLizenz(n)}</b><span>${L(...WANN[d.wann])}</span></span>
     <span class="tn">${esc(T.taktik(n))}</span><span class="tb">${x[o]}</span><span class="te">${x[o + 1]}</span>${opt.fuss ? `<span class="tf">${opt.fuss}</span>` : ""}</${tag}>`;
 }
