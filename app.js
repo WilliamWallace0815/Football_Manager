@@ -1,4 +1,4 @@
-/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 21 */
+/* Matchplan – Oberfläche (Saison, freies Match, Online-Saison) – Regelstand Version 23 */
 {
 const FM = self.FM; FM.init(self.DECK);
 const FS = self.FS, T = self.FMT, L = T.L;
@@ -717,13 +717,12 @@ function dialogHTML(q) {
     <div style="width:190px;margin:12px 0">${karteHTML(q.b)}</div><p>${L(`Angebot: <b>${geld(q.preis)}</b> (Marktwert ${geld(FS.mindest(q.b))}). Matchst du, zahlst du die Differenz von ${geld(q.diff)} an die Bank, ${esc(q.bieter.name)} zahlt ebenfalls ${geld(q.diff)}, und der Baller bleibt bei dir. Sonst bekommst du ${geld(q.preis)} und er wechselt.`,
       `Offer: <b>${geld(q.preis)}</b> (market value ${geld(FS.mindest(q.b))}). If you match, you pay the difference of ${geld(q.diff)} to the bank, ${esc(q.bieter.name)} also pays ${geld(q.diff)}, and the player stays with you. Otherwise you receive ${geld(q.preis)} and he moves.`)}</p>
     <div class="zeile"><button class="haupt" data-act="s-matchen" data-n="1" ${t.geld >= q.diff ? "" : "disabled"}>${L("Matchen", "Match")} (${geld(q.diff)} ${L("zahlen", "pay")})</button><button data-act="s-matchen" data-n="0">${L("Abgeben", "Let him go")} (${geld(q.preis)} ${L("bekommen", "receive")})</button></div></section>`;
-  const min = q.preis + 10;
-  const text = q.kuendiger ? L("Die Bank versteigert ihn sofort ab 0k. Willst du bieten?", "The bank auctions him at once, starting at 0k. Do you want to bid?")
-    : q.letzte ? L(`Du hast zuerst geboten. Höchstgebot jetzt ${geld(q.preis)} von ${esc(q.fuehrer.name)}. Das ist deine letzte Chance, nachzulegen.`, `You bid first. Highest bid now ${geld(q.preis)} from ${esc(q.fuehrer.name)}. This is your last chance to raise.`)
-    : L(`${esc(q.erster.name)} hat zuerst geboten. Höchstgebot ${geld(q.preis)} von ${esc(q.fuehrer.name)}. Du darfst einmal überbieten, um mindestens 10k.`, `${esc(q.erster.name)} bid first. Highest bid ${geld(q.preis)} from ${esc(q.fuehrer.name)}. You may outbid once, by at least 10k.`);
-  return `<section class="panel" style="border:0;padding:0"><div class="aufgabe">${q.kuendiger ? L(`${esc(q.kuendiger.name)} kündigt ${esc(q.b.name)}`, `${esc(q.kuendiger.name)} releases ${esc(q.b.name)}`) : L(`Auktion um ${esc(q.b.name)}`, `Auction for ${esc(q.b.name)}`)}</div>
-    <div style="width:190px;margin:12px 0">${karteHTML(q.b)}</div><p>${text} ${L("Das kostet keine Aktion. Du hast", "This costs no action. You have")} ${geld(t.geld)}.</p>
-    <div class="zeile"><input type="number" id="sofort" min="${min}" step="10" value="${min}" style="width:120px" aria-label="${L("Gebot in k", "Bid in k")}"><button class="haupt" data-act="s-sofort">${L("Bieten", "Bid")}</button><button data-act="s-sofort-nein">${L("Aussteigen", "Drop out")}</button></div></section>`;
+  const noch = q.danach ? L(`Nach dir ${q.danach === 1 ? "darf noch 1 Verein" : `dürfen noch ${q.danach} Vereine`} bieten.`, `${q.danach} more ${q.danach === 1 ? "club" : "clubs"} may bid after you.`) : L("Nach dir bietet keiner mehr.", "Nobody bids after you.");
+  return `<section class="panel" style="border:0;padding:0"><div class="aufgabe">${L(`Auktion um ${esc(q.b.name)}`, `Auction for ${esc(q.b.name)}`)}</div>
+    ${q.fehler ? `<div class="fehler">${esc(T.text(q.fehler))}</div>` : ""}
+    <div style="width:190px;margin:12px 0">${karteHTML(q.b)}</div><p>${L(`${esc(q.erster.name)} hat die Auktion eröffnet. Höchstgebot: <b>${geld(q.preis)}</b> von ${esc(q.fuehrer.name)}. Du darfst genau einmal überbieten, mit mindestens ${geld(q.min)}. ${noch}`, `${esc(q.erster.name)} opened the auction. Highest bid: <b>${geld(q.preis)}</b> from ${esc(q.fuehrer.name)}. You may outbid exactly once, with at least ${geld(q.min)}. ${noch}`)}</p>
+    <p>${L(`Das kostet dich keinen Zug. Du hast ${geld(t.geld)}.`, `This does not cost you a turn. You have ${geld(t.geld)}.`)}</p>
+    <div class="zeile"><input type="number" id="sofort" min="${q.min}" max="${t.geld}" step="10" value="${q.min}" style="width:120px" aria-label="${L("Gebot in k", "Bid in k")}"><button class="haupt" data-act="s-sofort">${L("Überbieten", "Outbid")}</button><button data-act="s-sofort-nein">${L("Nicht bieten", "Do not bid")}</button></div></section>`;
 }
 function aktionenHTML(q) {
   const t = q.t, z = q.z, P = a => sp.pruefen(t, a, z);
@@ -741,19 +740,14 @@ function aktionenHTML(q) {
   const sk = sp.skill_auslage.map(n => { const g = P(["skill", n]); return GR.skillkarte(n, { act: "s-akt", daten: daten(["skill", n]), aus: !!g, titel: g || "" }); }).join("");
   const fit = FS.R.FITNESS_PAKETE.map(([n, p], i) => btn(["fitness", i], `<span>${T.fitness(i)}</span>${GR.fitness(n)}<b>${geld(p)}</b>`, "fw")).join("");
   const marktZeile = b => {
-    const au = sp.auktionen.get(b);
-    if (!au) return `<div class="zeile" style="margin-top:4px"><input type="number" id="g_${b.id}" min="${FS.mindest(b)}" step="10" value="${FS.mindest(b)}" style="width:100px" aria-label="${L("Gebot für", "Bid for")} ${esc(b.name)}"><button class="klein" data-act="s-gebot" data-art="bieten" data-id="${b.id}">${L("Bieten", "Bid")}</button></div>`;
-    const info = `<div class="klein-t"><b>${L("Auktion", "Auction")}:</b> ${geld(au.preis)} ${L("von", "from")} ${esc(au.hoechst.name)}${au.erst !== au.hoechst ? ` (${L("eröffnet von", "opened by")} ${esc(au.erst.name)})` : ""}</div>`;
-    if (!sp.darf_ueberbieten(t, b)) return info + `<div class="mute klein-t">${au.erst === t ? L("Du hast eröffnet. Wenn du wieder dran bist, wird entschieden.", "You opened it. It is decided when it is your turn again.") : au.hoechst === t ? L("Du führst.", "You are leading.") : L("Du hattest deine Chance.", "You had your chance.")}</div>`;
-    const min = au.preis + 10;
-    return info + `<div class="zeile" style="margin-top:4px"><input type="number" id="g_${b.id}" min="${min}" step="10" value="${min}" style="width:100px" aria-label="${L("Gebot für", "Bid for")} ${esc(b.name)}"><button class="klein haupt" data-act="s-gebot" data-art="ueberbieten" data-id="${b.id}">${L("Überbieten", "Outbid")}</button></div>`;
+    return `<div class="zeile" style="margin-top:4px"><input type="number" id="g_${b.id}" min="${FS.mindest(b)}" step="10" value="${FS.mindest(b)}" style="width:100px" aria-label="${L("Gebot für", "Bid for")} ${esc(b.name)}"><button class="klein" data-act="s-gebot" data-art="bieten" data-id="${b.id}">${L("Bieten", "Bid")}</button></div>`;
   };
   const markt = [...sp.auslage.keys()].sort((a, b) => (sp.auktionen.has(b) - sp.auktionen.has(a)) || FS.mindest(b) - FS.mindest(a) || FM.feldwert(b) - FM.feldwert(a)).map(b => `<div data-markt="${b.id}" class="${sp.auktionen.has(b) ? "auktion" : ""}">${karteHTML(b)}${marktZeile(b)}</div>`).join("");
   const nTk = 2 * AN.TAKTIK_LIMIT[t.lizenz];
   return `<div class="aufgabe">${L("Du bist am Zug: eine Aktion oder Sponsorakquise", "Your turn: one action or sponsor acquisition")}</div>
     ${q.fehler ? `<div class="fehler">${esc(T.text(q.fehler))}</div>` : ""}
     <div class="zeile" style="margin:6px 0 4px"><button data-act="s-passen">${L("Sponsorakquise", "Sponsor acquisition")}</button><span class="mute klein-t">${L(`Du bist für den Rest der Management-Phase raus und bekommst sofort ${geld(FS.R.AKQUISE)}, danach jedes Mal ${geld(FS.R.AKQUISE)}, wenn du an der Reihe wärst, bis alle fertig sind.`, `You are out for the rest of the management phase and get ${geld(FS.R.AKQUISE)} right away, then ${geld(FS.R.AKQUISE)} each time it would be your turn, until everyone is done.`)}</span></div>
-    ${box(L("Transfermarkt", "Transfer market"), `${sp.auslage.size} ${L("Baller", "players")} · ${L("Gebot = 1 Aktion", "bid = 1 action")}`, `<p class="mute klein-t" style="margin-top:0">${L("Nach deinem Gebot geht es reihum weiter: Jeder andere darf in seinem Zug einmal überbieten, das ist dann seine Aktion. Bist du wieder dran, darfst du als Einziger noch einmal überbieten (ohne Aktion), dann ist die Auktion entschieden. Gebotenes Geld ist bis dahin gebunden.", "After your bid, play continues in turn: everyone else may outbid once on their turn, which is then their action. When it is your turn again, you alone may raise once more (no action), then the auction is decided. Money bid stays tied up until then.")}</p><div class="kader markt">${markt || `<span class="mute">${L("leer", "empty")}</span>`}</div>`, "markt" + (sp.auslage.size ? "" : " aus"))}
+    ${box(L("Transfermarkt", "Transfer market"), `${sp.auslage.size} ${L("Baller", "players")} · ${L("Auktion eröffnen = 1 Aktion", "opening an auction = 1 action")}`, `<p class="mute klein-t" style="margin-top:0">${L("Dein Gebot wird sofort versteigert: Jeder andere darf reihum genau einmal überbieten, mindestens 20k über dem Höchstgebot. Dann ist die Auktion entschieden, du selbst darfst nicht nachlegen. Dein Zug ist damit vorbei, auch wenn du überboten wirst.", "Your bid is auctioned at once: everyone else may outbid exactly once in turn order, by at least 20k over the highest bid. Then the auction is decided; you cannot raise yourself. Your turn is over, even if you are outbid.")}</p><div class="kader markt">${markt || `<span class="mute">${L("leer", "empty")}</span>`}</div>`, "markt" + (sp.auslage.size ? "" : " aus"))}
     ${box(L("Trainerkurs", "Coaching course"), z.lizenz ? L("diese Runde schon gemacht", "already done this round") : t.lizenz < 3 ? `${L("nächste Stufe", "next level")}: ${LIZ(t.lizenz + 1)}` : L("A-Lizenz erreicht", "A licence reached"), liz, z.lizenz || t.lizenz >= 3 ? "aus" : "")}
     ${box(L("Trainingseinheit: Skill-Moves", "Training session: skill moves"), `${L("noch", "left:")} ${picks} ${plural(picks, "Auswahl", "Auswahlen", "pick", "picks")}`, `<div class="auslage">${sk || `<span class="mute">${L("leer", "empty")}</span>`}</div>`, "skill" + (picks <= 0 ? " aus" : ""))}
     ${box(L("Trainingseinheit: Taktik-Module", "Training session: tactics"), `${L("noch", "left:")} ${picks} ${plural(picks, "Auswahl", "Auswahlen", "pick", "picks")} · ${L("Module", "tactics")} ${t.taktiken.length}/${nTk}, ${L("Einsatz", "use")} ${AN.TAKTIK_LIMIT[t.lizenz]} ${L("pro Match", "per match")}`, tk, picks <= 0 ? "aus" : "")}
@@ -872,7 +866,7 @@ function render() {
   kopfknoepfe.innerHTML = musikHTML() + sprachKnopf + `<button class="klein" data-act="regeln">${L("Regeln", "Rules")}</button>` + (s === "start" ? "" : NET.aktiv() ? NET.kopfHTML() : s === "match" && kontext.modus === "frei" ? knopf("abbrechen", L("Match beenden", "End match")) : knopf("menue", L("Hauptmenü", "Main menu")));
   copyrightZeigen();
   planzeileZeigen(s);
-  document.getElementById("untertitel").textContent = L("Regelstand Version 21", "Rules version 21") + " · Online-Stand 24";
+  document.getElementById("untertitel").textContent = L("Regelstand Version 23", "Rules version 23") + " · Online-Stand 26";
   document.title = L("Matchplan – der Fussballmanager", "Matchplan – The Football Manager"); document.getElementById("titel").innerHTML = `Matchplan <span>${L("der Fussballmanager", "The Football Manager")}</span>`;
   const leiste = document.querySelector(".mrechts"), rollte = leiste ? leiste.scrollTop : 0;
   if (s === "start") zeigeStart(); else if (s === "setup") zeigeSetup(); else if (s === "aufst") zeigeAufstellung();

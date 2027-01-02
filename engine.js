@@ -106,7 +106,7 @@ class Match {
     const pool = [0, 1].map(s => this.hz_pool(s)), alle = [0, 1].map(s => this.elf[s].concat(this.bank0[s]).filter(b => !this.neue_sperren[s].includes(b.id)));
     const setzen = (s, l) => { this.hand_b[s] = []; this.stapel[s] = l.map(b => ["B", b]); this.bank[s] = alle[s].filter(b => !l.includes(b)); };
     for (const s of [0, 1]) setzen(s, pool[s]);
-    this.pos = 2; this.herkunft = "start"; this.kein_liegen = false; this.letzte = [[], []];
+    this.pos = 2; this.herkunft = "start"; this.letzte = [[], []];
     this.letzte_liegend = [null, null]; this.letzte_liegend_n = [0, 0]; this.letzte_verloren = [false, false];
     for (const s of [0, 1]) this.elf[s] = pool[s];
     const wahl = [null, null];
@@ -139,7 +139,7 @@ class Match {
     return t.taktiken.includes(ENG) && !this.taktik_genutzt[s].includes(ENG) && this.taktik_genutzt[s].length < AN.TAKTIK_LIMIT[t.lizenz] && this.liegen_kandidaten(s, true).length > 0;
   }
   liegen_kandidaten(s, eng) {
-    if (this.fit[s] <= 0 || this.kein_liegen) return [];
+    if (this.fit[s] <= 0) return [];   // Version 22: auch nach einer Überbrückung erlaubt
     const r = this.rolle(s);
     return this.letzte[s].filter(b => b[r] - this.abzug(s, b, eng) > 0);   // Wert nach Abzug muss mindestens 1 sein
   }
@@ -251,7 +251,7 @@ class Match {
       // Regel Version 6: Mit Wert 0 gewinnt niemand. Hat einer keine Karten mehr -> Match aus, sonst Duell wiederholen.
       if (leer[0] || leer[1]) { this.abbruch = true; ev.abbruch = true; if (this.halbzeiten === 2 && this.halb === 1) ev.hz_aus = true; }
       else ev.wiederholung = true;
-      this._merken(zuege, -1); this.kein_liegen = false;
+      this._merken(zuege, -1);
       ev.pos = this.pos; ev.tore = this.tore.slice(); ev.sieger_end = this.sieger_letzt;
       if (this.protokoll) this.protokoll.push(ev);
       for (const s of [0, 1]) this._ziehen(s);
@@ -300,11 +300,8 @@ class Match {
     ev.taktiken = [];
     if (!toedlich) yield* this._taktikPhase(sieger, pos0, zuege, tor_vorher, weitschuss_tor, ev, abpraller);
     this._tor_jetzt = false;
-    // Version 7: Anstoß nach Tor = nur 1 Baller je Seite; nach Überbrückung (Taktik mit Ziel oder Tödlicher Pass) darf keiner liegen lassen
+    // Version 7: Anstoß nach Tor = nur 1 Baller je Seite
     this.erstes = this.tore[0] + this.tore[1] > tor_vorher[0] + tor_vorher[1];
-    // Version 10: Überbrückung zählt nicht, wenn sie per Gegenpressing aufgehoben wurde
-    const tn = ev.taktiken.map(x => x.name);
-    this.kein_liegen = toedlich || tn.some(n => TAKTIKEN[n].ziel);
     ev.pos = this.pos; ev.tore = this.tore.slice(); ev.sieger_end = this.sieger_letzt;
     if (this.protokoll) this.protokoll.push(ev);
     for (const s of [0, 1]) this._ziehen(s);
@@ -634,7 +631,7 @@ function speichern(m) {
   const ids = a => a.map(b => b.id);
   return {
     teams: m.teams.map(t => ({ name: t.name, lizenz: t.lizenz, profil: t.profil, taktiken: t.taktiken, skills: t.skills, fitness: t.fitness, kader: ids(t.kader), gesperrt: t.gesperrt || [], sperrplaetze: t.sperrplaetze || 0 })),
-    pos: m.pos, herkunft: m.herkunft, abbruch: !!m.abbruch, tore: m.tore, sieger_letzt: m.sieger_letzt, erstes: m.erstes, kein_liegen: !!m.kein_liegen,
+    pos: m.pos, herkunft: m.herkunft, abbruch: !!m.abbruch, tore: m.tore, sieger_letzt: m.sieger_letzt, erstes: m.erstes,
     stapel: m.stapel.map(st => st.map(k => k[1].id)), hand_b: m.hand_b.map(ids), hand_s: m.hand_s, bank: m.bank.map(ids),
     letzte: m.letzte.map(ids), letzte_liegend: m.letzte_liegend.map(b => b ? b.id : null), letzte_liegend_n: m.letzte_liegend_n,
     letzte_verloren: m.letzte_verloren, taktik_genutzt: m.taktik_genutzt, neue_sperren: m.neue_sperren, fit: m.fit, duelle: m.duelle, torschuetzen: m.torschuetzen,
@@ -647,7 +644,7 @@ function laden(d, ki) {
   const B = a => a.map(i => BALLER[i]);
   m.teams = d.teams.map(t => Object.assign({}, t, { kader: B(t.kader), taktiken: taktikNeu(t.taktiken) }));
   m.ki = ki || [null, null]; m.rng = new RNG(d.rngState);
-  Object.assign(m, { abbruch: !!d.abbruch, pos: d.pos, herkunft: d.herkunft, tore: d.tore.slice(), sieger_letzt: d.sieger_letzt, erstes: d.erstes, kein_liegen: !!d.kein_liegen,
+  Object.assign(m, { abbruch: !!d.abbruch, pos: d.pos, herkunft: d.herkunft, tore: d.tore.slice(), sieger_letzt: d.sieger_letzt, erstes: d.erstes,
     hand_s: d.hand_s.map(x => x.slice()), letzte_liegend_n: d.letzte_liegend_n.slice(), letzte_verloren: d.letzte_verloren.slice(),
     taktik_genutzt: d.taktik_genutzt.map(taktikNeu), neue_sperren: d.neue_sperren.map(x => x.slice()), fit: d.fit.slice(), duelle: d.duelle, torschuetzen: (d.torschuetzen || [[], []]).map(x => x.slice()),
     erzwungen: {}, protokoll: [] });

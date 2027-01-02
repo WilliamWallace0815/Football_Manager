@@ -1,4 +1,4 @@
-/* Fußballmanager – Saison und Management-Phase (Regelstand Version 21), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
+/* Fußballmanager – Saison und Management-Phase (Regelstand Version 23), JavaScript-Port von engine.py (Spiel) und ki.py (Strategien).
    Braucht engine.js (FM). Entscheidungen von Menschen laufen über Generatoren wie im Match. */
 (function (root) {
 "use strict";
@@ -8,8 +8,8 @@ const FMT = root.FMT || { L: de => de, typ: x => x, taktik: x => x, skill: x => 
 const L = (de, en) => FMT.L(de, en);
 const R = {
   EINKOMMEN: 80, EINKOMMEN_START: 100, AKQUISE: 10, LIZENZ_PREIS: [30, 60, 90], SKILL_AUSLAGE: 3, ABWERB_AUFSCHLAG: 20,
-  FITNESS_PAKETE: [[1, 20], [2, 30], [3, 40]], MIN_ERHOEHUNG: 10, KADER_MAX: 11, AMATEURE_MAX: 11, MARKT_FAKTOR: 2,
-  MARKT_MAX_RUNDEN_OHNE_GEBOT: 2, SKILL_KOPIEN: 4, TAKTIK_VORRAT: { 2: 2, 3: 2, 4: 4, 5: 4, 6: 4 }, RUNDEN: { 2: 6, 3: 6, 4: 6, 5: 5, 6: 5 },
+  FITNESS_PAKETE: [[1, 10], [2, 20], [3, 30]], MIN_ERHOEHUNG: 20, KADER_MAX: 11, AMATEURE_MAX: 11, MARKT_FAKTOR: 2,
+  SKILL_KOPIEN: 4, TAKTIK_VORRAT: { 2: 2, 3: 2, 4: 4, 5: 4, 6: 4 }, RUNDEN: { 2: 6, 3: 6, 4: 6, 5: 5, 6: 5 },
   MINDESTPREIS: { Amateur: 0, Jungprofi: 10, "Leistungsträger": 20, "Schlüsselspieler": 30, Star: 50 }
 };
 const PROFILE = ["Defensiv", "Ausgewogen", "Offensiv"];
@@ -72,18 +72,15 @@ class KI {
     const g = staerke(basis.concat([b])) - staerke(kader);
     return Math.max(0, Math.trunc(Math.floor(g * this.kpp * this.faktor(t, sp) / 10) * 10));
   }
-  _ueberbiet_kandidaten(t, sp) {
-    const out = [];
-    if (!sp.auktionen) return out;
-    for (const [b, au] of sp.auktionen) {
-      if (!sp.darf_ueberbieten(t, b)) continue;
-      const v = this.wert_fuer(t, b, sp);
-      const neu = au.preis + R.MIN_ERHOEHUNG;
-      if (neu > Math.min(v, t.geld)) continue;
-      const g = neu + Math.floor(Math.floor((Math.min(v, t.geld) - neu) / 2) / 10) * 10;
-      out.push([v - g, true, ["ueberbieten", b, g]]);
-    }
-    return out;
+  // Version 22: Jeder bietet pro Auktion nur einmal. Wer nach sich noch Mitbieter hat, legt deshalb gleich mehr hin:
+  // die halbe Spanne bis zum eigenen Höchstwert, aber nie mehr, als nötig ist, damit keiner mehr überbieten kann.
+  gebotshoehe(t, v, min, danach) {
+    const max = Math.min(v, t.geld);
+    if (min > max) return null;
+    const reich = Math.max(0, ...danach.map(o => o.geld));
+    if (reich < min + R.MIN_ERHOEHUNG) return min;
+    const g = min + Math.floor((max - min) / 20) * 10;
+    return Math.max(min, Math.min(g, Math.floor((reich - R.MIN_ERHOEHUNG) / 10) * 10 + 10));
   }
   // gibt zurück: null (passt) oder {a, kuendigen}
   _platz(t, sp, b) {
@@ -96,12 +93,6 @@ class KI {
     return { ok: sp.platz_fuer(t, b), kuendigen: null };
   }
   aktion(t, sp, z) {
-    const ub = this._ueberbiet_kandidaten(t, sp);
-    if (ub.length && (!this.zufall || this.rng.random() < 0.3)) {
-      const best = argmax(ub, x => x[0]);
-      const p = this._platz(t, sp, best[2][1]);
-      if (p.ok) return { a: best[2], kuendigen: p.kuendigen };
-    }
     if (this.zufall) return this._zufallAktion(t, sp, z);
     const r = sp.runde;
     if (!z.lizenz && t.lizenz < 3) {
@@ -119,6 +110,7 @@ class KI {
     const neu = this._markt(t, sp);
     if (!neu) return null;
     const a = neu[1];
+    if (a[0] === "bieten") a[2] = this.gebotshoehe(t, this.wert_fuer(t, a[1], sp), a[2], sp.mitbieter(t, a[1])) || a[2];
     const p = this._platz(t, sp, a[1]);
     if (!p.ok) return null;
     return { a, kuendigen: p.kuendigen };
@@ -161,7 +153,7 @@ class KI {
     }
     return best ? [best_g, best] : null;
   }
-  ueberbieten(t, b, preis, sp) {
+  ueberbieten(t, b, preis, sp, danach) {
     if (this.zufall) {
       const neu = preis + R.MIN_ERHOEHUNG;
       if (this.rng.random() < 0.3 && neu <= t.geld && !(b.typ === "Amateur" && amateure(t) >= R.AMATEURE_MAX)) return neu;
@@ -169,8 +161,7 @@ class KI {
     }
     const neu = preis + R.MIN_ERHOEHUNG;
     if (b.typ === "Amateur" && amateure(t) >= R.AMATEURE_MAX) return null;
-    if (neu <= Math.min(this.wert_fuer(t, b, sp), t.geld)) return neu;
-    return null;
+    return this.gebotshoehe(t, this.wert_fuer(t, b, sp), neu, danach || []);
   }
   matchen(t, b, preis) { return preis - mindest(b) <= (staerke(t.kader) - staerke(t.kader.filter(x => x !== b))) * this.kpp; }
   _zufallAktion(t, sp, z) {
@@ -279,9 +270,6 @@ class Saison {
           continue;
         }
         const z = rs.get(t);
-        // Version 10: Auktionen, die dieser Spieler eröffnet hat, werden jetzt entschieden (er darf vorher noch einmal überbieten)
-        for (const au of [...this.auktionen.values()]) if (au.erst === t) yield* this._auktion_entscheiden(au, true);
-        const offen = [...this.auktionen.values()];
         let ok;
         if (t.mensch) ok = yield* this._menschZug(t, z);
         else {
@@ -289,24 +277,33 @@ class Saison {
           if (plan && plan.kuendigen) yield* this.kuendigen(t, plan.kuendigen);
           ok = plan && !this.pruefen(t, plan.a, z) ? yield* this._ausfuehren(t, plan.a, z) : false;
         }
-        for (const au of offen) au.gefragt.add(t.name);   // wer an der Reihe war, hatte seine eine Chance
         if (!ok) { aktiv.splice(aktiv.indexOf(t), 1); this.gepasst.add(t.name); t.geld += R.AKQUISE; t.akquise = (t.akquise || 0) + R.AKQUISE; this.ev(() => L(`${t.name} geht in die Sponsorakquise (+${R.AKQUISE}k).`, `${t.name} goes into sponsor acquisition (+${R.AKQUISE}k).`), "pass"); }
         else z.aktionen++;
       }
-      // Erstbieter hat gepasst: Auktion entscheiden, sobald alle anderen ihre Chance hatten
-      for (const au of [...this.auktionen.values()])
-        if (!aktiv.includes(au.erst) && aktiv.every(o => o === au.hoechst || au.gefragt.has(o.name))) yield* this._auktion_entscheiden(au, false);
     }
-    for (const au of [...this.auktionen.values()]) yield* this._auktion_entscheiden(au, false);
   }
-  *_auktion_entscheiden(au, nachlegen) {
-    const { b, erst } = au;
-    if (nachlegen && au.hoechst !== erst && erst.geld >= au.preis + R.MIN_ERHOEHUNG) {
-      const g = erst.mensch ? yield { art: "sofort", t: erst, b, preis: au.preis, fuehrer: au.hoechst, erster: erst, letzte: true } : erst.ki.ueberbieten(erst, b, au.preis, this);
-      if (g !== null && g !== undefined && g >= au.preis + R.MIN_ERHOEHUNG && g <= erst.geld) {
-        au.hoechst.geld += au.preis; erst.geld -= g; au.hoechst = erst; au.preis = g;
-        this.ev(() => L(`${erst.name} legt nach: ${g}k auf ${b.name}.`, `${erst.name} raises once more: ${g}k on ${b.name}.`), "aktion");
+  // Wer nach dem Erstbieter reihum noch mitbieten darf (Sponsorakquise = raus)
+  mitbieter(erst, b) {
+    const o = this.reihenfolge, i = o.indexOf(erst);
+    return o.slice(i + 1).concat(o.slice(0, i)).filter(t => !this.gepasst.has(t.name) && this.platz_fuer(t, b));
+  }
+  // Version 22: Sofort-Auktion. Nach dem Eröffnungsgebot darf jeder andere reihum genau einmal überbieten, dann ist sie entschieden.
+  // Der Erstbieter legt nicht nach; sein Zug ist in jedem Fall verbraucht. Mitbieten und Gewinnen kostet die anderen keinen Zug.
+  *_auktion(au) {
+    const { b, erst } = au, reihe = this.mitbieter(erst, b);
+    for (let i = 0; i < reihe.length; i++) {
+      const t = reihe[i], danach = reihe.slice(i + 1);
+      let g = null, fehler = null;
+      for (;;) {
+        const min = au.preis + R.MIN_ERHOEHUNG;
+        if (t.geld < min) break;
+        g = t.mensch ? yield { art: "sofort", t, b, preis: au.preis, min, fuehrer: au.hoechst, erster: erst, danach: danach.length, fehler } : t.ki.ueberbieten(t, b, au.preis, this, danach);
+        if (g === null || g === undefined || !t.mensch || (g >= min && g <= t.geld)) break;
+        fehler = FMT.beide(() => g < min ? L(`Mindestens ${min}k.`, `At least ${min}k.`) : L("Nicht genug Geld.", "Not enough money."));
       }
+      if (g === null || g === undefined || g < au.preis + R.MIN_ERHOEHUNG || g > t.geld) continue;
+      au.hoechst.geld += au.preis; t.geld -= g; au.hoechst = t; au.preis = g;
+      this.ev(() => L(`${t.name} überbietet auf ${b.name}: ${g}k.`, `${t.name} outbids on ${b.name}: ${g}k.`), "aktion");
     }
     this.auktionen.delete(b);
     const s = au.hoechst;
@@ -332,15 +329,11 @@ class Saison {
     }
   }
   fuehrungen(t) { return [...this.auktionen.values()].filter(au => au.hoechst === t).map(au => au.b); }
-  darf_ueberbieten(t, b) {
-    const au = this.auktionen.get(b);
-    return !!au && au.erst !== t && au.hoechst !== t && !au.gefragt.has(t.name) && !this.gepasst.has(t.name);
-  }
   auswahlen() { return this.runde <= (this.plan.length === 5 ? 4 : 3) ? 2 : 1; }   // 2 Auswahlen bis Runde 3 (bei 5 Runden bis Runde 4), dann 1: immer 9 insgesamt
   picks_erlaubt(t, z) { return this.auswahlen() - z.picks; }
   platz_fuer(t, b) {
     const f = this.auktionen ? this.fuehrungen(t).filter(x => x !== b) : [];
-    // Version 16: Bieten geht auch mit vollem Kader; wer gewinnt, kündigt danach sofort (siehe _auktion_entscheiden)
+    // Version 16: Bieten geht auch mit vollem Kader; wer gewinnt, kündigt danach sofort (siehe _auktion)
     if (b.typ === "Amateur" && amateure(t) + f.filter(x => x.typ === "Amateur").length >= R.AMATEURE_MAX) return false;
     return true;
   }
@@ -368,17 +361,7 @@ class Saison {
     if (art === "bieten") {
       const [, b, betrag] = a;
       if (!this.auslage.has(b)) return L("Nicht in der Auslage.", "Not on display.");
-      if (this.auktionen.has(b)) return L("Auf diesen Baller läuft schon eine Auktion.", "There is already an auction for this player.");
-      if (betrag < mindest(b)) return `Mindestgebot ${mindest(b)}k.`;
-      if (t.geld < betrag) return L("Nicht genug Geld.", "Not enough money.");
-      if (!this.platz_fuer(t, b)) return L(`Kein Platz im Kader (${this.kader_max()} Baller bzw. ${R.AMATEURE_MAX} Amateure).`, `No room in the squad (${this.kader_max()} players or ${R.AMATEURE_MAX} amateurs).`);
-      return "";
-    }
-    if (art === "ueberbieten") {
-      const [, b, betrag] = a, au = this.auktionen.get(b);
-      if (!au) return L("Keine laufende Auktion.", "No auction running.");
-      if (!this.darf_ueberbieten(t, b)) return L("Du kannst in dieser Auktion nicht mehr bieten.", "You cannot bid in this auction any more.");
-      if (betrag < au.preis + R.MIN_ERHOEHUNG) return `Mindestens ${au.preis + R.MIN_ERHOEHUNG}k.`;
+      if (betrag < mindest(b)) return L(`Mindestgebot ${mindest(b)}k.`, `Minimum bid ${mindest(b)}k.`);
       if (t.geld < betrag) return L("Nicht genug Geld.", "Not enough money.");
       if (!this.platz_fuer(t, b)) return L(`Kein Platz im Kader (${this.kader_max()} Baller bzw. ${R.AMATEURE_MAX} Amateure).`, `No room in the squad (${this.kader_max()} players or ${R.AMATEURE_MAX} amateurs).`);
       return "";
@@ -399,13 +382,10 @@ class Saison {
       const b = a[1];
       this.ev(() => L(`${t.name} bietet ${a[2]}k auf ${b.name} (${b.typ}).`, `${t.name} bids ${a[2]}k on ${b.name} (${FMT.typ(b.typ)}).`), "aktion");
       t.geld -= a[2];   // Geld ist gebunden, bis die Auktion entschieden ist
-      this.auktionen.set(b, { b, erst: t, hoechst: t, preis: a[2], gefragt: new Set() });
+      const au = { b, erst: t, hoechst: t, preis: a[2] };
+      this.auktionen.set(b, au);
+      yield* this._auktion(au);
       return true;
-    }
-    if (art === "ueberbieten") {
-      const [, b, g] = a, au = this.auktionen.get(b);
-      au.hoechst.geld += au.preis; t.geld -= g; au.hoechst = t; au.preis = g;
-      return fertig();
     }
     if (art === "abwerben") {
       const [, b, betrag] = a, bes = this.besitzer(b), diff = betrag - mindest(b);
@@ -432,33 +412,9 @@ class Saison {
     if (art === "taktik") return L(`${t.name} nimmt das Taktikmodul ${a[1]}.`, `${t.name} takes the tactic ${FMT.taktik(a[1])}.`);
     if (art === "taktik_abgeben") return L(`${t.name} gibt das Modul ${a[1]} ab.`, `${t.name} returns the tactic ${FMT.taktik(a[1])}.`);
     if (art === "skill") return L(`${t.name} nimmt den Skill-Move ${a[1]}.`, `${t.name} takes the skill move ${FMT.skill(a[1])}.`);
-    if (art === "ueberbieten") return L(`${t.name} überbietet auf ${a[1].name}: ${a[2]}k.`, `${t.name} outbids on ${a[1].name}: ${a[2]}k.`);
     if (art === "bieten") return L(`${t.name} bietet ${a[2]}k auf ${a[1].name} (${a[1].typ}).`, `${t.name} bids ${a[2]}k on ${a[1].name} (${FMT.typ(a[1].typ)}).`);
     if (art === "abwerben") return L(`${t.name} will ${a[1].name} von ${this.besitzer(a[1]).name} abwerben: ${a[2]}k.`, `${t.name} wants to poach ${a[1].name} from ${this.besitzer(a[1]).name}: ${a[2]}k.`);
     return "";
-  }
-  // Sofort-Auktion (Version 6): jeder andere darf reihum einmal überbieten, danach legt der Erstbieter ein letztes Mal nach.
-  *_sofortAuktion(b, erster, betrag, ausgeschlossen) {
-    const ordn = this.reihenfolge;
-    const i = ordn.includes(erster) ? ordn.indexOf(erster) : 0;
-    const reihe = []; for (let k = 1; k < ordn.length; k++) reihe.push(ordn[(i + k) % ordn.length]);
-    let fuehrer = erster, preis = betrag;
-    const frag = function* (sp, t, letzte) {
-      if (t.mensch) return yield { art: "sofort", t, b, preis, fuehrer, erster, letzte };
-      return t.ki.ueberbieten(t, b, preis, sp);
-    };
-    const gueltig = (t, g) => g !== null && g !== undefined && g >= preis + R.MIN_ERHOEHUNG && g <= t.geld;
-    for (const t of reihe) {
-      if (t === ausgeschlossen || t === erster || this.gepasst.has(t.name)) continue;
-      if (t.geld < preis + R.MIN_ERHOEHUNG || !this.platz_fuer(t, b)) continue;
-      const g = yield* frag(this, t, false);
-      if (gueltig(t, g)) { fuehrer = t; preis = g; this.ev(() => L(`${t.name} überbietet auf ${b.name}: ${g}k.`, `${t.name} outbids on ${b.name}: ${g}k.`), "aktion"); }
-    }
-    if (fuehrer !== erster && erster.geld >= preis + R.MIN_ERHOEHUNG && this.platz_fuer(erster, b)) {
-      const g = yield* frag(this, erster, true);
-      if (gueltig(erster, g)) { fuehrer = erster; preis = g; this.ev(() => L(`${erster.name} legt nach: ${g}k.`, `${erster.name} raises once more: ${g}k.`), "aktion"); }
-    }
-    return [fuehrer, preis];
   }
   *kuendigen(t, b) {
     t.kader.splice(t.kader.indexOf(b), 1);
@@ -545,7 +501,7 @@ function lageSpeichern(sp) {
   const ti = t => sp.teams.indexOf(t);
   d.phase = sp.phase || null;
   d.reihenfolge = (sp.reihenfolge || sp.teams).map(ti);
-  d.auktionen = [...(sp.auktionen || new Map()).values()].map(au => ({ b: au.b.id, erst: ti(au.erst), hoechst: ti(au.hoechst), preis: au.preis, gefragt: [...au.gefragt] }));
+  d.auktionen = [...(sp.auktionen || new Map()).values()].map(au => ({ b: au.b.id, erst: ti(au.erst), hoechst: ti(au.hoechst), preis: au.preis }));
   d.gepasst = [...(sp.gepasst || [])]; d.ziel_runde = [...(sp.ziel_runde || [])]; d.gekauft = [...(sp.gekauft || [])];
   d.aktiv = (sp.aktiv || []).map(ti);
   d.rs = sp.rs ? sp.teams.map(t => sp.rs.get(t) || null) : null;
@@ -556,7 +512,7 @@ function lageLaden(d) {
   const sp = laden(d);
   const T = i => sp.teams[i];
   sp.phase = d.phase; sp.reihenfolge = d.reihenfolge.map(T);
-  sp.auktionen = new Map(d.auktionen.map(au => [FM.BALLER[au.b], { b: FM.BALLER[au.b], erst: T(au.erst), hoechst: T(au.hoechst), preis: au.preis, gefragt: new Set(au.gefragt) }]));
+  sp.auktionen = new Map(d.auktionen.map(au => [FM.BALLER[au.b], { b: FM.BALLER[au.b], erst: T(au.erst), hoechst: T(au.hoechst), preis: au.preis }]));
   sp.gepasst = new Set(d.gepasst); sp.ziel_runde = new Set(d.ziel_runde); sp.gekauft = new Set(d.gekauft); sp.aktiv = d.aktiv.map(T);
   sp.rs = d.rs ? new Map(sp.teams.map((t, i) => [t, d.rs[i]])) : null;
   return sp;

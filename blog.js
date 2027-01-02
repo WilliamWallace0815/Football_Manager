@@ -5,6 +5,34 @@
 self.BLOG = {
   beitraege: [
     {
+      id: "version-23", datum: "2027-01-02", stand: 26,
+      de: { titel: "Version 23: Günstigere Fitness-Marker", text: `
+<ul>
+<li><b>Fitness-Marker:</b> 1 Marker kostet 10k statt 20k, 2 Marker kosten 20k statt 30k und 3 Marker 30k statt 40k. Das gilt im Standard-Match und in der Kennervariante. Die Wirkung der Marker bleibt gleich.</li>
+</ul>` },
+      en: { titel: "Version 23: Cheaper fitness tokens", text: `
+<ul>
+<li><b>Fitness tokens:</b> 1 token costs 10k instead of 20k, 2 tokens cost 20k instead of 30k and 3 tokens 30k instead of 40k. This applies to the standard match and the expert variant. What the tokens do stays the same.</li>
+</ul>` }
+    },
+    {
+      id: "version-22", datum: "2027-01-02", stand: 25,
+      de: { titel: "Version 22: Sofort-Auktion und freies Liegenlassen", text: `
+<ul>
+<li><b>Sofort-Auktion:</b> Ein Baller wird versteigert, sobald jemand das erste Gebot macht. Jeder andere darf reihum genau einmal überbieten, dann ist entschieden. Der Erstbieter darf zum Schluss nicht mehr nachlegen.</li>
+<li><b>Gebote:</b> Jedes weitere Gebot liegt mindestens 20k über dem aktuellen Höchstgebot, vorher waren es 10k.</li>
+<li><b>Zug:</b> Wer eine Auktion eröffnet, verbraucht damit seinen Zug, auch wenn er überboten wird. Mitbieten kostet keinen Zug mehr, auch wenn man gewinnt.</li>
+<li><b>Liegen lassen:</b> Ein Baller darf jetzt auch dann per Fitness-Marker liegen bleiben, wenn eine Taktik oder ein Skill-Move im letzten Duell Felder übersprungen hat. Das gilt für beide Seiten.</li>
+</ul>` },
+      en: { titel: "Version 22: Instant auctions and keeping players on more freely", text: `
+<ul>
+<li><b>Instant auction:</b> A player is auctioned as soon as someone makes the first bid. Everyone else may outbid exactly once in turn order, then it is decided. The opening bidder can no longer raise at the end.</li>
+<li><b>Bids:</b> Every further bid must be at least 20k above the current highest bid; before, it was 10k.</li>
+<li><b>Turn:</b> Opening an auction uses up your turn, even if you are outbid. Joining the bidding no longer costs a turn, even if you win.</li>
+<li><b>Keeping a player on:</b> A player may now also be kept on with a fitness token when a tactic or skill move skipped areas in the last duel. This applies to both sides.</li>
+</ul>` }
+    },
+    {
       id: "version-21", datum: "2027-01-02", stand: 24,
       de: { titel: "Version 21: Kader 11 und Räume eng machen", text: `
 <ul>
